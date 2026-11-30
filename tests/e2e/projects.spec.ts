@@ -6,7 +6,7 @@ test('choosing a role filters the projects and updates the address', async ({ pa
   await page.goto('/');
   const filter = page.getByRole('group', { name: 'Show projects for' });
   await expect(filter).toBeVisible();
-  await expect(visibleCards(page)).toHaveCount(9);
+  await expect(visibleCards(page)).toHaveCount(10);
 
   await filter.getByRole('radio', { name: /Controls/ }).check();
   await expect(page).toHaveURL(/\?for=controls$/);
@@ -16,7 +16,7 @@ test('choosing a role filters the projects and updates the address', async ({ pa
 
   await filter.getByRole('radio', { name: /All roles/ }).check();
   await expect(page).toHaveURL(/\/$/);
-  await expect(visibleCards(page)).toHaveCount(9);
+  await expect(visibleCards(page)).toHaveCount(10);
 });
 
 test('a link with ?for= opens the page already filtered', async ({ page }) => {
@@ -47,4 +47,25 @@ test('the pump project opens a working replay on the portfolio', async ({ page }
   await expect(page.locator('#truth')).toHaveText('Weak leakage');
   await page.getByRole('link', { name: 'Minwoo Park · Projects' }).click();
   await expect(page.locator('#project-pump-leakage')).toBeInViewport();
+});
+
+test('Model Atlas opens all nine lessons and recalculates the GPT-2 example', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Explore Model Atlas' }).click();
+  await expect(page).toHaveURL(/\/ml-field-guide\/$/);
+  await expect(page.locator('#nav .chapter')).toHaveCount(9);
+  for (const lesson of [
+    'Linear regression', 'Logistic classification', 'Gradient descent', 'Generalization',
+    'Neural networks', 'Backpropagation', 'Tokenization', 'Causal self-attention', 'Next-token prediction',
+  ]) {
+    if (lesson !== 'Linear regression') await page.locator('#next').click();
+    await expect(page.locator('#title')).toHaveText(lesson);
+    await expect(page.locator('#arithmetic li').first()).toBeVisible();
+    await expect(page.locator('#derivation math').first()).toBeVisible();
+  }
+  const startingProbability = await page.locator('#metric').innerText();
+  await page.getByRole('slider', { name: 'Temperature' }).press('End');
+  await expect(page.locator('#metric')).not.toHaveText(startingProbability);
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await expect(page.locator('#metric')).toHaveText(startingProbability);
 });

@@ -1,0 +1,25 @@
+---
+import predictions from '../lib/model-atlas/predictions.js?raw';
+import models from '../lib/model-atlas/models.js?raw';
+import plots from '../lib/model-atlas/plots.js?raw';
+import mathematics from '../lib/model-atlas/mathematics.js?raw';
+import worked from '../lib/model-atlas/worked.js?raw';
+import app from '../lib/model-atlas/app.js?raw';
+import styles from '../lib/model-atlas/styles.css?raw';
+---
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f8f9fb"><meta name="description" content="A hands-on machine learning field guide. Explore interactive models from regression to GPT-2 next-token prediction."><title>The Machine Learning Field Guide</title><link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)}>
+<meta property="og:title" content="Model Atlas · The Machine Learning Field Guide">
+<meta property="og:image" content={new URL('/assets/og-image.png', Astro.site)}>
+<style is:inline set:html={styles} /></head>
+<body><a class="skip" href="#reader">Skip to lesson</a><header><div class="brand"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>Model Atlas</div><span class="mast-sep"></span><a href="/#project-model-atlas" aria-label="Back to portfolio projects">Portfolio</a><button class="guide-button" id="guideBtn" aria-expanded="false" aria-controls="chapters">Contents</button><a class="about-link" href="#guide">About this guide</a></header>
+<div class="layout"><aside id="chapters"><div class="navtitle">Contents</div><nav id="nav" aria-label="Chapters"></nav></aside>
+<main id="reader" tabindex="-1"><section class="intro" id="regression"><div class="section-tag"><span class="mark"></span><span id="section"></span></div><h1 id="title">Linear regression</h1><p id="lead"></p><button class="math-jump" id="jumpMath">Read the math behind this lab</button></section>
+<section class="lab" aria-labelledby="plotTitle"><div class="lab-head"><div><span class="live-mark" aria-hidden="true"></span><span class="mono">Interactive lab</span></div><button id="reset" class="reset" title="Restore the starting settings"><span aria-hidden="true">↺</span> Reset</button></div>
+<div class="lab-grid"><div class="paper"><h2 id="plotTitle"></h2><div id="legend"></div><canvas id="plot" role="img" aria-describedby="plotDesc"></canvas><div id="plotDesc" class="sr"></div></div><div class="inspector"><div class="mono" id="controlTitle">Model controls</div><div id="controls"></div><div class="rule"></div><div class="metric-label" id="metricLabel"></div><div id="metric"></div><div class="small" id="metricNote"></div></div></div>
+<div class="lab-foot"><span class="try">Try it</span><span id="task"></span></div></section>
+<div id="explanation"><section><div class="minihead">The intuition</div><h2 id="intuitionTitle"></h2><p id="intuition"></p></section><section><div class="minihead">Inside the model</div><div id="formula" class="formula"></div><p id="details"></p></section></div>
+<article id="mathNotes" class="math-notes" aria-labelledby="mathHeading"><h2 id="mathHeading" tabindex="-1">The mathematics</h2><section class="worked-example" aria-labelledby="workedHeading"><div class="example-heading"><h3 id="workedHeading">Worked example</h3><button class="math-jump" id="toControls">Adjust the model</button></div><p class="example-sub">Calculated from your current settings. Displayed values are rounded.</p><ol id="arithmetic"></ol></section><div id="derivation"></div></article>
+<nav class="pager" aria-label="Adjacent lessons"><a id="prev"></a><a id="next"></a></nav></main>
+<section id="about" hidden><div class="section-tag"><span class="mark"></span>About</div><h2 id="guide">About this guide</h2><p>Model Atlas is a visual course in how machines learn. Start with prediction errors, follow them through a neural network, then see how a language model chooses its next token.</p><h2>How to use it</h2><p>In each lab, predict what a control will change before you move it. Read the graph alongside the numerical result. Reset restores the starting experiment.</p><h2>Where the numbers come from</h2><p>The first eight labs use small, fully specified teaching models and illustrative data. The final lab uses recorded outputs from the public GPT-2 small checkpoint. Temperature rescales its complete vocabulary distribution for four fixed prompts.</p><h2>Further reading</h2><ul><li><a href="https://developers.google.com/machine-learning/crash-course/linear-regression/loss">Google Machine Learning Crash Course · Linear regression loss</a></li><li><a href="https://arxiv.org/abs/1706.03762">Vaswani et al. · Attention Is All You Need</a></li><li><a href="https://huggingface.co/openai-community/gpt2/tree/607a30d783dfa663caf39e06633721c8d4cfcd7e">GPT-2 small · Checkpoint used in the prediction lab</a></li></ul><a class="primary-btn" href="#regression">Explore linear regression</a></section></div><script is:inline set:html={[predictions, models, plots, mathematics, worked, app].join("\n")} />
+</body></html>

@@ -1,4 +1,5 @@
 import type { FigureId } from './ids';
+import ModelAtlas from './ModelAtlas.astro';
 import PumpPressure from './PumpPressure.astro';
 import OhmPath from './OhmPath.astro';
 import FotoMagicArch from './FotoMagicArch.astro';
@@ -13,6 +14,7 @@ import MotionProfile from './MotionProfile.astro';
 export const figures = {
   'ohm-path': OhmPath,
   'pump-pressure': PumpPressure,
+  'model-atlas': ModelAtlas,
   'fotomagic-arch': FotoMagicArch,
   'fotomagic-pipeline': FotoMagicPipeline,
   'riscv-pipeline': RiscvPipeline,

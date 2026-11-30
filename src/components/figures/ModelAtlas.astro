@@ -1,0 +1,20 @@
+---
+interface Props { labelledby: string }
+const { labelledby } = Astro.props;
+// The gradient-descent lesson uses L(w) = (w - 2)² and a default step size of 0.25.
+const x = (w: number) => 48 + 96 * w;
+const y = (w: number) => 151 - 28 * (w - 2) ** 2;
+const weights = [0, 1, 1.5, 1.75];
+const curve = Array.from({ length: 81 }, (_, i) => [x(i / 20), y(i / 20)].join(',')).join(' ');
+---
+<svg viewBox="0 0 450 195" role="img" aria-labelledby={labelledby}>
+  <text x="14" y="19" class="d-title">Loss</text>
+  <path d="M42 33v118h390" class="d-line" />
+  <polyline points={curve} class="d-line" />
+  {weights.map((w,i) => <g>
+    <circle cx={x(w)} cy={y(w)} r="4" fill="var(--target)" />
+    {i < 2 && <text x={x(w)+7} y={y(w)-8} class="d-note">{i === 0 ? 'Start' : 'Step 1'}</text>}
+  </g>)}
+  {[0,1,2,3,4].map(w => <text x={x(w)} y="167" text-anchor="middle" class="d-note">{w}</text>)}
+  <text x="239" y="188" text-anchor="middle" class="d-note">Weight</text>
+</svg>

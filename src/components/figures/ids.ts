@@ -2,6 +2,7 @@
 export const figureIds = [
   'ohm-path',
   'pump-pressure',
+  'model-atlas',
   'fotomagic-arch',
   'fotomagic-pipeline',
   'riscv-pipeline',
