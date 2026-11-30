@@ -6,7 +6,7 @@ test('choosing a role filters the projects and updates the address', async ({ pa
   await page.goto('/');
   const filter = page.getByRole('group', { name: 'Show projects for' });
   await expect(filter).toBeVisible();
-  await expect(visibleCards(page)).toHaveCount(8);
+  await expect(visibleCards(page)).toHaveCount(9);
 
   await filter.getByRole('radio', { name: /Controls/ }).check();
   await expect(page).toHaveURL(/\?for=controls$/);
@@ -16,7 +16,7 @@ test('choosing a role filters the projects and updates the address', async ({ pa
 
   await filter.getByRole('radio', { name: /All roles/ }).check();
   await expect(page).toHaveURL(/\/$/);
-  await expect(visibleCards(page)).toHaveCount(8);
+  await expect(visibleCards(page)).toHaveCount(9);
 });
 
 test('a link with ?for= opens the page already filtered', async ({ page }) => {
@@ -34,4 +34,17 @@ test('a video loads the YouTube player only when asked', async ({ page }) => {
   await page.getByRole('link', { name: 'Play video: Crazyflie swarm controller demo' }).click();
   const player = page.locator('iframe[title="Crazyflie swarm controller demo"]');
   await expect(player).toHaveAttribute('src', /youtube-nocookie\.com\/embed\/4RDGtc2B57w/);
+});
+
+test('the pump project opens a working replay on the portfolio', async ({ page }) => {
+  await page.goto('/?for=software');
+  await page.getByRole('link', { name: 'Replay pump cycles' }).click();
+  await expect(page).toHaveURL(/\/pump-leakage\/$/);
+  await expect(page.locator('#cycle')).toHaveValue('987');
+  await expect(page.locator('#tree')).toHaveText('No leakage');
+  await expect(page.locator('#cnn')).toHaveText('Weak leakage');
+  await page.getByRole('button', { name: 'Reveal test label' }).click();
+  await expect(page.locator('#truth')).toHaveText('Weak leakage');
+  await page.getByRole('link', { name: 'Minwoo Park · Projects' }).click();
+  await expect(page.locator('#project-pump-leakage')).toBeInViewport();
 });

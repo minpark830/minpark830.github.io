@@ -1,4 +1,5 @@
 import type { FigureId } from './ids';
+import PumpPressure from './PumpPressure.astro';
 import OhmPath from './OhmPath.astro';
 import FotoMagicArch from './FotoMagicArch.astro';
 import FotoMagicPipeline from './FotoMagicPipeline.astro';
@@ -11,6 +12,7 @@ import MotionProfile from './MotionProfile.astro';
 /** Diagram components by id. Each takes the id of the caption that names it. */
 export const figures = {
   'ohm-path': OhmPath,
+  'pump-pressure': PumpPressure,
   'fotomagic-arch': FotoMagicArch,
   'fotomagic-pipeline': FotoMagicPipeline,
   'riscv-pipeline': RiscvPipeline,

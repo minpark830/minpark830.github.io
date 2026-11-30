@@ -1,0 +1,175 @@
+---
+import replayData from '../data/pump-replay.json?raw';
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Replay pressure and flow readings from 526 hydraulic pump cycles and compare two machine learning models for detecting leakage.">
+<link rel="canonical" href={canonical}>
+<meta property="og:title" content="Pump leakage replay">
+<meta property="og:image" content={new URL('/assets/og-image.png', Astro.site)}>
+<title>Pump leakage · Cycle replay</title>
+<style is:inline>
+:root{color-scheme:light;--ink:#122c2e;--muted:#4a6463;--line:#ccdad4;--green:#116357;--paper:#f4f6f0;--orange:#a44b2e;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif}button,select,input{font:inherit}main{max-width:1140px;margin:auto;padding:36px 32px 30px}.mast{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:15px}.mark{font-weight:800}.mast a,footer a{color:var(--green)}h1{font-size:clamp(36px,5vw,64px);line-height:1.04;margin:26px 0 8px;letter-spacing:-.055em}h2{font-size:22px;letter-spacing:-.025em;margin:0}p{margin:0}.intro{color:var(--muted);max-width:70ch}.controls{display:flex;gap:16px 22px;flex-wrap:wrap;align-items:end;margin:20px 0 16px}label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:650}select,button{border:1px solid #afc3b9;border-radius:6px;background:#fff;color:var(--ink);padding:7px 12px;min-height:36px}button{cursor:pointer;font-weight:650}button:hover,select:hover{border-color:var(--green)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #db9c55;outline-offset:2px}.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,1fr);gap:16px}.panel{min-width:0;border-radius:12px;border:1px solid var(--line);background:var(--white);padding:20px}.panelhead,.chartlabel,.transport,.prediction,.truth,.benchhead{display:flex;align-items:center;justify-content:space-between;gap:10px}.clock{font:600 15px/1.2 ui-monospace,monospace;color:var(--green)}.chartlabel{font-size:13px;margin-top:14px}.unit{color:var(--muted);font-variant-numeric:tabular-nums}canvas{width:100%;height:88px;display:block}.transport{margin-top:12px;flex-wrap:wrap}.play{background:var(--green);color:#fff;border-color:var(--green);min-width:88px}.steps{display:flex;gap:5px}.steps button{font-size:13px;padding:4px 8px}.steps button[aria-pressed=true]{background:#deefe7;color:#0c5547;border-color:#619385}.scrub{width:100%;accent-color:var(--green);margin:13px 0 0}.small{font-size:13px;color:var(--muted)}.predTitle{margin:2px 0 8px}.prediction{border-top:1px solid var(--line);padding:14px 0}.prediction div:first-child{font-weight:600}.answer{font-size:20px;letter-spacing:-.03em;font-weight:750;line-height:1.2;text-align:right}.score{display:block;color:var(--muted);font-weight:450;text-align:right;font-size:12px}.truth{border-top:1px solid var(--line);padding-top:15px;flex-wrap:wrap}.truth button{font-size:13px}.reference{color:var(--green);font-weight:650}.bench{margin-top:17px}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;margin-top:12px;font-size:14px}th,td{text-align:right;padding:7px 10px;border-top:1px solid var(--line);white-space:nowrap}th{font-size:12px;color:var(--muted);font-weight:600}td:first-child,th:first-child{text-align:left;padding-left:0}tr.horizon td{background:#edf6f0}details{margin-top:12px;font-size:13px;color:var(--muted)}summary{cursor:pointer;font-weight:600}details p{max-width:84ch;margin:7px 0}footer{margin-top:16px;color:var(--muted);font-size:12px}#testCount{white-space:nowrap}
+@media(max-width:710px){main{padding:18px 14px}.layout{grid-template-columns:1fr}.panel{padding:15px}.mast{font-size:13px}.controls{gap:8px 10px}.benchhead{align-items:start;flex-direction:column}th,td{padding:7px 5px}.answer{font-size:18px}.intro{font-size:15px}}
+.mast nav{display:flex;gap:18px;align-items:center}.mast a{text-decoration-thickness:1px;text-underline-offset:3px}.hero{background:#123e38;color:#fff;border-radius:16px;margin:19px 0 22px;padding:28px 32px;display:grid;grid-template-columns:1.05fr 1fr;gap:32px;align-items:center}.hero h1{margin:0 0 16px;max-width:11ch;line-height:.98}.hero .intro{color:#dfede1;max-width:44ch}.startup{border-left:1px solid #497065;padding-left:25px;min-width:0}.startup h2{font-size:17px;color:#f8fbef}.startup canvas{height:115px;margin:4px 0}.startup .reading{font-size:13px;color:#eff8ec;font-variant-numeric:tabular-nums}.startup .reading span{display:inline-block;margin-right:12px}.startup label{color:#d7e7dc;font-size:12px;display:block;margin-top:6px}.startup input{width:100%;accent-color:#a7d6b9}.startup .key::before{content:"";display:inline-block;width:18px;vertical-align:middle;margin-right:5px;border-top:3px solid #98dac1}.startup .key.weak::before{border-top:3px dashed #ffb798}.matrix-section{margin-top:18px}.matrix-section h2{font-size:24px}.matrix-layout{display:grid;grid-template-columns:minmax(210px,.78fr) minmax(300px,1fr);gap:24px;align-items:center}.matrix-settings{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.matrix-caption{max-width:48ch}.matrix-summary{font-size:14px;color:#184f42;font-weight:650}.matrix-wrap{min-width:0}.matrix{border-spacing:5px;border-collapse:separate;table-layout:fixed;margin:0}.matrix caption{font-size:13px;color:var(--muted);text-align:center;padding-left:18%}.matrix th,.matrix td{border:0;padding:0;text-align:center;white-space:normal;font-size:12px;line-height:1.2}.matrix th:first-child{width:20%;text-align:right}.matrix th[scope=row]{padding-right:4px}.matrix td button{width:100%;min-height:53px;border-radius:7px;border:1px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 0}.matrix .count{font-size:20px;line-height:1;font-weight:750}.matrix .pct{font-size:11px;line-height:1}.matrix .correct{background:#145e54;color:white}.matrix .error{background:#f6d7c4;color:#66311b;border-color:#dfb39a}.matrix .empty{background:#f0f2ee;color:#5b6961;cursor:default;opacity:1}.matrix td button:enabled:hover{outline:2px solid #254d41;outline-offset:1px}.matrix-note{margin-top:7px;text-align:center}.controls{scroll-margin-top:16px}
+@media(max-width:760px){.hero,.matrix-layout{grid-template-columns:1fr;gap:16px}.hero{padding:22px 18px}.hero h1{max-width:none;font-size:clamp(36px,8vw,54px)}.startup{border:0;border-top:1px solid #497065;padding:12px 0 0}.matrix{border-spacing:3px}.matrix-settings{margin:10px 0}.mast nav{gap:9px}.matrix td button{min-height:48px}.matrix-note{text-align:left}.mast{flex-wrap:wrap;gap:6px}}
+
+</style></head>
+<body><main>
+<header class="mast"><a class="mark" href="/#project-pump-leakage">Minwoo Park · Projects</a><nav><a href="#errors">Model errors</a><a href="#bench">Test results</a></nav></header>
+<div class="hero"><div><h1>Pump leakage replay</h1><p class="intro">How early can a model distinguish a weak leak from a healthy pump? Replay a held-out cycle and compare predictions after 5, 15, and 60 seconds.</p></div>
+<section class="startup"><h2>Startup pressure · PS1</h2><canvas id="startup-plot" role="img" aria-label="Median pressure on healthy and weak-leak test cycles. The shaded bands show the middle 50 percent."></canvas>
+<div class="reading"><span class="key">Healthy <b id="startup-healthy"></b></span><span class="key weak">Weak leak <b id="startup-weak"></b></span></div>
+<label for="startup-bin">Median pressure at <strong id="startup-time">0.7 s</strong> · bands show the middle 50%</label><input id="startup-bin" type="range" min="1" max="12" step="1" value="7" aria-label="Inspect startup pressure by time"></section></div>
+<div class="controls" id="replay-controls"><label>Explore cycles<select id="filter"><option value="all">All test cycles</option><option value="disagree">Models disagree at 5 s</option><option value="miss">Trees miss a weak leak at 5 s</option><option value="alarm">CNN false alarm at 5 s</option><option value="matrix" id="matrix-filter" hidden>Selected matrix cell</option></select></label><label>Test cycle<select id="cycle"></select></label><span class="small" id="available"></span></div>
+<div class="layout"><section class="panel"><div class="panelhead"><h2>Sensor traces</h2><output class="clock" id="clock">5 / 60 s</output></div>
+<div class="chartlabel"><strong>Volume flow · FS1</strong><span class="unit" id="flowValue"></span></div><canvas id="flow" role="img" aria-label="Volume flow through the selected time, in litres per minute"></canvas>
+<div class="chartlabel"><strong>Pressure · PS1</strong><span class="unit" id="pressureValue"></span></div><canvas id="pressure" role="img" aria-label="Pressure through the selected time, in bar"></canvas>
+<label for="time" class="small">Elapsed time</label><input class="scrub" type="range" min="0" max="60" step="1" value="5" id="time" aria-label="Elapsed seconds">
+<div class="transport"><button id="play" class="play">Play</button><div class="steps" aria-label="Prediction checkpoints"><button data-sec="5">5 s</button><button data-sec="15">15 s</button><button data-sec="60">60 s</button></div></div></section>
+<section class="panel"><h2>Model predictions</h2><p class="small predTitle" id="checkpoint"></p>
+<div class="prediction"><div>Boosted trees</div><div id="tree" class="answer"></div></div>
+<div class="prediction"><div>1D CNN</div><div id="cnn" class="answer"></div></div>
+<div class="truth"><button id="reveal" aria-pressed="false">Reveal test label</button><span class="reference" id="truth" aria-live="polite"></span></div>
+<details><summary>About the replay</summary><p>Predictions were saved during the test run. The score shows the model output for its predicted class. The models consume five signals. The replay displays two and updates predictions at three checkpoints.</p></details></section></div>
+<section id="errors" class="panel matrix-section"><div class="matrix-layout">
+<div><h2>Where the models make mistakes</h2><p class="small matrix-caption">Choose a model and time window. Select a cell to replay the cycles behind that count.</p>
+<div class="matrix-settings"><label>Model<select id="matrix-model"><option value="1">1D CNN</option><option value="0">Boosted trees</option></select></label><label>Time window<select id="matrix-time"><option value="0">5 seconds</option><option value="1">15 seconds</option><option value="2">60 seconds</option></select></label></div>
+<p class="matrix-summary" id="matrix-summary" aria-live="polite"></p></div>
+<div class="matrix-wrap"><table class="matrix"><caption>Predicted class</caption><thead><tr><th scope="col">Actual ↓</th><th scope="col">Healthy</th><th scope="col">Weak</th><th scope="col">Severe</th></tr></thead><tbody id="matrix-body"></tbody></table><p class="small matrix-note">Counts and percentages within each actual class.</p></div>
+</div></section>
+<section class="panel bench" id="bench"><div class="benchhead"><h2>Test results</h2><span class="small" id="testCount"></span></div><div class="tablewrap"><table><thead><tr><th>Model</th><th>Window</th><th>Macro F1</th><th>Weak recall</th><th>False alarms</th></tr></thead><tbody id="scores"></tbody></table></div>
+<details><summary>How the test works</summary><p>Each operating condition groups a cooler setting, valve setting, and accumulator pressure. Each group appears in exactly one partition. All cycles came from one laboratory rig. Macro F1 weights the three classes equally. Weak recall counts weak leaks assigned the exact weak class. False alarms count healthy cycles assigned either leakage class.</p></details></section>
+<footer>Adapted from N. Helwig, E. Pignanelli &amp; A. Schütze, <a href="https://doi.org/10.24432/C5CW21">Condition monitoring of hydraulic systems</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Signals aligned to 10 Hz and rounded for replay.</footer>
+</main><script type="application/json" id="replay-data" set:html={replayData} />
+<script is:inline>
+const data=JSON.parse(document.getElementById('replay-data').textContent);
+const el=id=>document.getElementById(id);
+const names=['No leakage','Weak leakage','Severe leakage'];
+const horizons=[5,15,60];
+let matrixSelection=null;
+let selected, elapsed=5, revealed=false, timer=null;
+const isMiss=c=>c.truth===1&&c.estimates[0][0][0]===0;
+const isAlarm=c=>c.truth===0&&c.estimates[0][1][0]!==0;
+const filters={all:()=>true,disagree:c=>c.estimates[0][0][0]!==c.estimates[0][1][0],miss:isMiss,alarm:isAlarm};
+function stop(){clearInterval(timer);timer=null;el('play').textContent='Play';}
+function draw(id,series,divisor,unit,color){
+ const canvas=el(id),width=Math.max(100,canvas.clientWidth),height=88,dpr=window.devicePixelRatio||1;
+ const ctx=canvas.getContext('2d');
+ if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);}
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+ const left=32,right=9,startY=10,bottom=64,plot=width-left-right;
+ const limits=id==='flow'?[0,24]:[130,200];
+ const toX=s=>left+plot*s/60, toY=v=>bottom-(bottom-startY)*(v-limits[0])/(limits[1]-limits[0]);
+ ctx.font='10px system-ui';ctx.fillStyle='#526b64';ctx.strokeStyle='#dce5df';ctx.lineWidth=1;
+ for(const val of [limits[0],(limits[0]+limits[1])/2,limits[1]]){ctx.beginPath();ctx.moveTo(left,toY(val));ctx.lineTo(width-right,toY(val));ctx.stroke();ctx.textAlign='right';ctx.fillText(String(val),left-5,toY(val)+3);}
+ ctx.textAlign='center';for(const s of [0,15,30,45,60])ctx.fillText(String(s),toX(s),81);
+ const n=Math.min(elapsed*10,series.length);ctx.save();ctx.beginPath();ctx.rect(left,startY,plot,bottom-startY);ctx.clip();
+ ctx.beginPath();ctx.lineWidth=2;ctx.strokeStyle=color;
+ for(let i=0;i<n;i++){const x=toX((i+1)/10),y=toY(series[i]/divisor);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.stroke();
+ ctx.strokeStyle='#56736b';ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(toX(elapsed),startY);ctx.lineTo(toX(elapsed),bottom);ctx.stroke();ctx.restore();
+ el(id+'Value').textContent=n?(series[n-1]/divisor).toFixed(id==='flow'?2:1)+' '+unit:'— '+unit;
+}
+function render(){
+ const index=horizons.filter(v=>v<=elapsed).length-1;
+ el('time').value=elapsed;el('clock').textContent=elapsed+' / 60 s';
+ el('checkpoint').textContent=index<0?'First prediction at 5 s':'Using the first '+horizons[index]+' seconds';
+ for(const [i,id] of ['tree','cnn'].entries()){
+  const dest=el(id);dest.textContent=index<0?'Collecting data':names[selected.estimates[index][i][0]];
+  if(index>=0){const score=document.createElement('span');score.className='score';score.textContent='Model score '+selected.estimates[index][i][1].toFixed(1)+'%';dest.append(score);}
+ }
+ el('truth').textContent=revealed?names[selected.truth]:'';
+ el('reveal').textContent=revealed?'Hide test label':'Reveal test label';el('reveal').setAttribute('aria-pressed',String(revealed));
+ document.querySelectorAll('[data-sec]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.sec)===elapsed)));
+ document.querySelectorAll('#scores tr').forEach(row=>row.classList.toggle('horizon',+row.dataset.window===horizons[index]));
+ draw('flow',selected.flow,100,'L/min','#186d5d');draw('pressure',selected.pressure,10,'bar','#a44b2e');
+}
+function changeCase(){stop();selected=data.cases.find(c=>c.id===Number(el('cycle').value));elapsed=el('filter').value==='matrix'?matrixSelection.seconds:5;revealed=false;render();}
+function populate(){
+ const fromMatrix=el('filter').value==='matrix';
+ if(!fromMatrix){matrixSelection=null;el('matrix-filter').hidden=true;}
+ const cases=fromMatrix?matrixSelection.cases:data.cases.filter(filters[el('filter').value]);el('cycle').replaceChildren(...cases.map(c=>new Option('Cycle '+c.id,c.id)));
+ const chosen=fromMatrix?cases[0]:(cases.find(isMiss)||cases[0]);el('cycle').value=chosen.id;
+ el('available').textContent=cases.length+' matching '+(cases.length===1?'cycle':'cycles');changeCase();
+}
+for(const record of data.report.benchmarks){
+ const row=el('scores').insertRow();row.dataset.window=record.seconds;
+ [record.model,record.seconds+' s',record.macro_f1.toFixed(3),(record.weak_recall*100).toFixed(1)+'%',(record.false_alarm*100).toFixed(2)+'%'].forEach(v=>row.insertCell().textContent=v);
+}
+el('testCount').textContent=data.report.splits.test.cycles+' cycles · '+data.report.splits.test.groups+' held-out operating conditions';
+el('filter').onchange=populate;el('cycle').onchange=changeCase;
+el('time').oninput=e=>{stop();elapsed=Number(e.target.value);render();};
+document.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{stop();elapsed=Number(b.dataset.sec);render();});
+el('reveal').onclick=()=>{revealed=!revealed;render();};
+el('play').onclick=()=>{if(timer){stop();return;}if(elapsed>=60)elapsed=0;el('play').textContent='Pause';render();timer=setInterval(()=>{elapsed++;render();if(elapsed>=60)stop();},180);};
+function renderStartup(){
+ const canvas=el('startup-plot');
+ const width=Math.max(160,canvas.clientWidth),height=115,ratio=window.devicePixelRatio||1;
+ canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
+ const ctx=canvas.getContext('2d');ctx.setTransform(ratio,0,0,ratio,0,0);
+ const left=36,right=width-15,top=7,bottom=87;
+ const x=i=>left+(right-left)*(i+1)/12;
+ const y=v=>bottom-(bottom-top)*(v-144)/50;
+ ctx.font='11px system-ui';ctx.fillStyle='#d7e7dc';ctx.textAlign='right';
+ for(const bar of [150,170,190]){
+  ctx.strokeStyle='#40665d';ctx.beginPath();ctx.moveTo(left,y(bar));ctx.lineTo(right,y(bar));ctx.stroke();
+  ctx.fillText(bar,left-6,y(bar)+4);
+ }
+ ctx.textAlign='center';
+ for(const [i,label] of [[-1,'0'],[5,'0.6'],[11,'1.2 s']])ctx.fillText(label,x(i),107);
+ const sample=Number(el('startup-bin').value)-1;
+ ctx.strokeStyle='#91b0a3';ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(x(sample),top);ctx.lineTo(x(sample),bottom);ctx.stroke();ctx.setLineDash([]);
+ for(const [key,stroke,fill,dash] of [['healthy','#98dac1','#98dac12b',[]],['weak','#ffb798','#ffb79830',[5,3]]]){
+  const [lo,median,hi]=data.startup[key];
+  ctx.fillStyle=fill;ctx.beginPath();
+  lo.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));
+  for(let i=hi.length-1;i>=0;i--)ctx.lineTo(x(i),y(hi[i]));
+  ctx.closePath();ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=2.4;ctx.setLineDash(dash);ctx.beginPath();
+  median.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=stroke;ctx.beginPath();ctx.arc(x(sample),y(median[sample]),3.6,0,2*Math.PI);ctx.fill();
+  el('startup-'+key).textContent=median[sample].toFixed(1)+' bar';
+ }
+ el('startup-time').textContent=((sample+1)/10).toFixed(1)+' s';
+ el('startup-bin').setAttribute('aria-valuetext',el('startup-time').textContent+', healthy '+el('startup-healthy').textContent+', weak leak '+el('startup-weak').textContent);
+}
+
+function openMatrixCycles(actual,predicted,model,windowIndex){
+ const matches=data.cases.filter(c=>c.truth===actual&&c.estimates[windowIndex][model][0]===predicted);
+ const filter=el('matrix-filter');
+ filter.textContent=names[actual]+' → '+names[predicted]+' · '+['Trees','CNN'][model]+' at '+horizons[windowIndex]+' s';
+ filter.hidden=false;el('filter').value='matrix';
+ matrixSelection={cases:matches,seconds:horizons[windowIndex]};
+ populate();el('cycle').focus();el('replay-controls').scrollIntoView({block:'start'});
+}
+
+function renderMatrix(){
+ const model=Number(el('matrix-model').value),windowIndex=Number(el('matrix-time').value);
+ const record=data.report.benchmarks.find(item=>item.seconds===horizons[windowIndex]&&item.model===['Boosted trees','1D CNN'][model]);
+ const rows=record.confusion.map((counts,actual)=>{
+  const row=document.createElement('tr'),header=document.createElement('th');header.scope='row';
+  header.textContent=['Healthy','Weak','Severe'][actual];row.append(header);
+  const total=counts.reduce((sum,n)=>sum+n,0);
+  counts.forEach((count,predicted)=>{
+   const cell=document.createElement('td'),button=document.createElement('button');
+   const share=(100*count/total).toFixed(1)+'%';
+   button.className=count?(actual===predicted?'correct':'error'):'empty';
+   button.disabled=count===0;button.setAttribute('aria-label',names[actual]+' classified as '+names[predicted]+': '+count+' cycles, '+share+' of this class');
+   const number=document.createElement('span'),pct=document.createElement('span');
+   number.className='count';number.textContent=count;pct.className='pct';pct.textContent=share;
+   button.append(number,pct);button.onclick=()=>openMatrixCycles(actual,predicted,model,windowIndex);
+   cell.append(button);row.append(cell);
+  });
+  return row;
+ });
+ el('matrix-body').replaceChildren(...rows);
+ const correct=record.confusion.reduce((sum,counts,i)=>sum+counts[i],0),total=data.cases.length;
+ el('matrix-summary').textContent=correct+' correct classifications · '+(total-correct)+' errors across '+total+' cycles';
+}
+
+el('matrix-model').onchange=renderMatrix;el('matrix-time').onchange=renderMatrix;
+el('startup-bin').oninput=renderStartup;
+window.addEventListener('resize',()=>{render();renderStartup();});
+populate();renderMatrix();renderStartup();
+</script></body></html>

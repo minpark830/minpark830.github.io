@@ -1,6 +1,7 @@
 /** Every diagram a project card or sheet can show. index.ts maps each to its component. */
 export const figureIds = [
   'ohm-path',
+  'pump-pressure',
   'fotomagic-arch',
   'fotomagic-pipeline',
   'riscv-pipeline',

@@ -1,0 +1,22 @@
+---
+import replayData from '../../data/pump-replay.json?raw';
+
+interface Props { labelledby: string }
+const { labelledby } = Astro.props;
+const { startup } = JSON.parse(replayData) as { startup: Record<'healthy' | 'weak', [number[], number[], number[]]> };
+const x = (index: number) => 50 + index * 32;
+const y = (bar: number) => 151 - (bar - 145) * 2.65;
+const points = (values: number[]) => values.map((bar, i) => `${x(i)},${y(bar).toFixed(2)}`).join(' ');
+---
+<svg viewBox="0 0 440 200" role="img" aria-labelledby={labelledby}>
+  <text x="10" y="17" class="d-title">Pressure (bar)</text>
+  {[150, 170, 190].map(bar => <g>
+    <text x="38" y={y(bar) + 4} text-anchor="end" class="d-note">{bar}</text>
+    <path d={`M50 ${y(bar)}h352`} class="d-line" opacity=".2" />
+  </g>)}
+  <polyline points={points(startup.healthy[1])} class="d-ok" />
+  <polyline points={points(startup.weak[1])} class="d-target" stroke-dasharray="5 3" />
+  {[0, 6, 11].map(i => <text x={x(i)} y="161" text-anchor="middle" class="d-note">{((i + 1) / 10).toFixed(1)} s</text>)}
+  <path d="M76 185h24" class="d-ok" /><text x="106" y="189" class="d-note">Healthy</text>
+  <path d="M212 185h24" class="d-target" stroke-dasharray="5 3" /><text x="242" y="189" class="d-note">Weak leak</text>
+</svg>

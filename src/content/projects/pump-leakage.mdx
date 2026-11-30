@@ -1,0 +1,19 @@
+---
+title: Detecting hydraulic pump leakage
+when: Nov 2026
+order: 10
+placement: featured
+roles: [software]
+card:
+  - Can five seconds of pressure, flow, and motor power readings reveal a weak pump leak? I compared a 1D convolutional neural network with boosted trees on 526 test cycles from one hydraulic rig, holding out entire operating conditions.
+  - The CNN identified all 102 weak leaks and raised one false alarm across 322 healthy cycles. The trees identified 97 weak leaks and raised zero false alarms. Select a confusion matrix cell to replay the cycles behind it.
+stack: Python, PyTorch, scikit-learn, multivariate time series
+media:
+  kind: figure
+  figure: pump-pressure
+  caption: Median startup pressure for healthy and weak-leak test cycles. At 0.7 seconds, the medians differ by 6.2 bar.
+links:
+  - label: Replay pump cycles
+    href: /pump-leakage/
+    primary: true
+---
