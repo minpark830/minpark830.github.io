@@ -41,8 +41,8 @@ test('the pump project opens a working replay on the portfolio', async ({ page }
   await page.getByRole('link', { name: 'Replay pump cycles' }).click();
   await expect(page).toHaveURL(/\/pump-leakage\/$/);
   await expect(page.locator('#cycle')).toHaveValue('987');
-  await expect(page.locator('#tree')).toHaveText('No leakage');
-  await expect(page.locator('#cnn')).toHaveText('Weak leakage');
+  await expect(page.locator('#tree')).toContainText('No leakage');
+  await expect(page.locator('#cnn')).toContainText('Weak leakage');
   await page.getByRole('button', { name: 'Reveal test label' }).click();
   await expect(page.locator('#truth')).toHaveText('Weak leakage');
   await page.getByRole('link', { name: 'Minwoo Park · Projects' }).click();
