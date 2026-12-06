@@ -1,0 +1,22 @@
+---
+title: Bike-share demand forecasting
+when: Dec 2026
+order: -2
+placement: card
+roles: [ml, software]
+card:
+  - Over 2,844 held-out hours, gradient boosting reduced one-hour-ahead MAE from 60.7 to 31.2 rentals against a tuned hourly and weekly lag baseline.
+  - Compare chronological backtests and calibrated uncertainty by season. The 90% interval target achieved 88.6% coverage on the final test period.
+stack: Python, pandas, scikit-learn, gradient boosting, split-conformal intervals
+media:
+  kind: image
+  src: /assets/ml/demand.webp
+  width: 800
+  height: 450
+  alt: Actual hourly rental counts and next-hour model forecasts with daily peaks
+  caption: A saved September test trace. The backtest uses observed history and tests on later months.
+links:
+  - label: Replay the demand forecasts
+    href: /ml/demand-forecast/
+    primary: true
+---

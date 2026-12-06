@@ -6,7 +6,7 @@ test('choosing a role filters the projects and updates the address', async ({ pa
   await page.goto('/');
   const filter = page.getByRole('group', { name: 'Show projects for' });
   await expect(filter).toBeVisible();
-  await expect(visibleCards(page)).toHaveCount(12);
+  await expect(visibleCards(page)).toHaveCount(14);
 
   await filter.getByRole('radio', { name: /Controls/ }).check();
   await expect(page).toHaveURL(/\?for=controls$/);
@@ -16,7 +16,7 @@ test('choosing a role filters the projects and updates the address', async ({ pa
 
   await filter.getByRole('radio', { name: /All roles/ }).check();
   await expect(page).toHaveURL(/\/$/);
-  await expect(visibleCards(page)).toHaveCount(12);
+  await expect(visibleCards(page)).toHaveCount(14);
 });
 
 test('a link with ?for= opens the page already filtered', async ({ page }) => {
@@ -81,5 +81,7 @@ test('hardware and machine learning links open the relevant evidence', async ({ 
   await expect(page.getByRole('radio', { name: /Machine learning/ })).toBeChecked();
   await expect(page.locator('#project-pump-leakage')).toBeVisible();
   await expect(page.locator('#project-model-atlas')).toBeVisible();
+  await expect(page.locator('#project-demand-forecast')).toBeVisible();
+  await expect(page.locator('#project-evidence-search')).toBeVisible();
   await expect(page.locator('#project-pcb-design')).toBeHidden();
 });

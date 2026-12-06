@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-const pages = ['/', '/projects/swarm/', '/projects/fotomagic/', '/projects/servo/', '/projects/motion/', '/no-such-page/'];
+const pages = ['/', '/projects/swarm/', '/projects/fotomagic/', '/projects/servo/', '/projects/motion/', '/ml/demand-forecast/', '/ml/evidence-search/', '/no-such-page/'];
 
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`${scheme} theme`, () => {

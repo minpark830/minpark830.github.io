@@ -1,0 +1,92 @@
+---
+import MLProject from '../../layouts/MLProject.astro';
+import demand from '../../data/ml/demand.json';
+
+const { test, counts, monthly, slices, baselineWeight, maxLeaves } = demand;
+const replay = JSON.stringify({ weeks: demand.weeks, calibration: demand.calibration });
+const percent = (value: number) => (value*100).toFixed(1)+'%';
+const amount = (value: number) => value.toFixed(1);
+const facts = [
+  {value: percent(1-test.mae.model/test.mae.baseline), label: 'lower MAE than the tuned baseline'},
+  {value: percent(test.adaptive.coverage), label: 'coverage at a 90% interval target'},
+  {value: counts.test.toLocaleString('en-US'), label: 'held-out forecast hours'},
+];
+---
+
+<MLProject title="Forecasting bike-share demand" question="How much does a model improve the next hourly rental forecast, and can its uncertainty hold up as the season changes?"
+  description="A chronological backtest on Capital Bikeshare with a seasonal baseline, gradient boosting, and split-conformal prediction intervals. Explore actual forecasts and seasonal error."
+  facts={facts}>
+  <section class="ml-section" aria-labelledby="trace-title">
+    <h2 id="trace-title">Replay a held-out forecast</h2>
+    <p>Every point is a saved one-hour-ahead forecast from September through December 2012. The model can use calendar information and rental counts observed before the forecasted hour.</p>
+    <div class="ml-controls">
+      <label>Test week <select id="forecast-week">
+        {demand.weeks.map(({start},i)=><option value={i}>Week of {start}</option>)}
+      </select></label>
+      <label>Prediction interval <select id="forecast-band">
+        <option value="adaptive">Separate commute and other hours</option>
+        <option value="pooled">Pooled calibration</option>
+        <option value="none">Hide interval</option>
+      </select></label>
+    </div>
+    <figure class="plot">
+      <ul class="trace-legend" aria-label="Series">
+        <li class="actual">Actual rentals</li><li class="model">Boosted trees</li><li class="baseline">Lag baseline</li>
+      </ul>
+      <div id="forecast-chart"></div>
+      <div class="forecast-cursor">
+        <label for="forecast-hour">Inspect an hour</label>
+        <input id="forecast-hour" type="range" min="0" max="167" step="1" value="8" />
+        <output for="forecast-hour" id="forecast-value"></output>
+      </div>
+      <figcaption>Gaps indicate excluded hours with missing observations or missing baseline history.</figcaption>
+    </figure>
+  </section>
+
+  <section class="ml-section" aria-labelledby="backtest-title">
+    <h2 id="backtest-title">Backtest by month</h2>
+    <p>The model averaged {amount(test.mae.model)} rentals of absolute error per hour. The tuned lag baseline averaged {amount(test.mae.baseline)}. A prior-hour-only forecast averaged {amount(test.mae.lag_1)} and a previous-week-only forecast averaged {amount(test.mae.lag_168)}.</p>
+    <div class="ml-table-wrap" tabindex="0" role="region" aria-label="Forecast results by month">
+      <table class="ml-table">
+        <caption>MAE is measured in rentals per hour. Coverage is the share of observations contained in the interval.</caption>
+        <thead><tr><th scope="col">Test month</th><th scope="col">Hours</th><th scope="col">Baseline MAE</th><th scope="col">Model MAE</th><th scope="col">Adaptive coverage</th><th scope="col">Mean band width</th></tr></thead>
+        <tbody>
+          {monthly.map(row=><tr><th scope="row">{row.month}</th><td>{row.n}</td><td>{amount(row.mae.baseline)}</td><td>{amount(row.mae.model)}</td><td>{percent(row.adaptive.coverage)}</td><td>{amount(row.adaptive.width)}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ml-section" aria-labelledby="forecast-method">
+    <h2 id="forecast-method">How the experiment works</h2>
+    <div class="method-list">
+      <div><h3>Chronological split</h3><p>Fit on {counts.train.toLocaleString('en-US')} hours through April 2012. Use May–June to choose the tree size and lag blend. Refit the selected model through June, calibrate in July–August, and evaluate once on September–December.</p></div>
+      <div><h3>Strong baseline and no future observations</h3><p>The baseline blends the previous hour and the same hour a week earlier using a {Math.round(baselineWeight*100)}% weight on the previous hour. The {maxLeaves}-leaf model adds calendar cycles, lagged counts and trailing averages. Target-hour weather and rental breakdowns are excluded.</p></div>
+      <div><h3>Calibration by operating regime</h3><p>Residual quantiles are estimated on a separate calibration window. Using distinct widths for commuting hours and other times achieved {percent(test.adaptive.coverage)} coverage at a mean width of {amount(test.adaptive.width)}. Pooled calibration achieved {percent(test.pooled.coverage)} at a mean width of {amount(test.pooled.width)}.</p></div>
+      <div><h3>What to inspect under shift</h3><p>Compare the monthly rows and interval mode. Adaptive coverage was {percent(slices[0]?.adaptive.coverage ?? 0)} during workday rush hours and {percent(slices[1]?.adaptive.coverage ?? 0)} outside them. Temporal dependence and changing demand can move empirical coverage away from the 90% target.</p></div>
+    </div>
+    <ul class="ml-sources"><li><a href="https://doi.org/10.24432/C5W894">Fanaee-T, Bike Sharing dataset · UCI · CC BY 4.0</a></li></ul>
+  </section>
+</MLProject>
+
+<style>
+  .plot { margin: 0; border-radius: 9px; padding: 11px clamp(8px,2vw,18px); background:#10242e; color:#e9f3f8; }
+  .plot :global(svg) { display: block; width: 100%; height: auto; }
+  .plot :global(.plot-axis) { fill:#d0e1e8; font: 13px var(--font-mono); }
+  .plot :global(.plot-grid) { stroke:#435969; stroke-width:1; }
+  .trace-legend { display:flex; flex-wrap:wrap; gap:4px 17px; list-style:none; padding:0; margin:0 0 6px; font-size:.87rem; }
+  .trace-legend li::before { content:""; display:inline-block; width:14px; margin-right:7px; border-top:2px solid currentColor; vertical-align:middle; }
+  .trace-legend .actual { color:var(--ml-blue); }
+  .trace-legend .model { color:var(--ml-mint); }
+  .trace-legend .baseline { color:var(--ml-orange); }
+  .forecast-cursor { display:flex; gap:5px 12px; flex-wrap:wrap; align-items:center; font-size:.87rem; padding-top:4px; }
+  .forecast-cursor input { accent-color:var(--ml-mint); flex:1; min-width:80px; }
+  .forecast-cursor output { flex-basis:100%; font-variant-numeric:tabular-nums; }
+  .plot figcaption { color:#c9dce5; }
+</style>
+
+<script is:inline type="application/json" id="forecast-replay" set:html={replay}></script>
+<script>
+  import { mountForecast } from '../../scripts/ml-forecast';
+  mountForecast();
+</script>

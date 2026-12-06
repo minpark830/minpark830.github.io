@@ -43,6 +43,8 @@ describe('the built site', () => {
       '/',
       '/404.html',
       '/ml-field-guide/',
+      '/ml/demand-forecast/',
+      '/ml/evidence-search/',
       '/projects/fotomagic/',
       '/projects/motion/',
       '/projects/servo/',

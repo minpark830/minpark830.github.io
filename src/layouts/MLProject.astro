@@ -1,0 +1,32 @@
+---
+import Base from './Base.astro';
+import { site } from '../data/site';
+import './ml-project.css';
+
+interface Props {
+  title: string;
+  description: string;
+  question: string;
+  facts: { value: string; label: string }[];
+}
+const { title, description, question, facts } = Astro.props;
+---
+
+<Base title={`${title} | ${site.name}`} description={description} ogType="article"
+  sheet={{ n: null, of: 0, title }}>
+  <article class="ml-page wrap">
+    <header class="ml-hero">
+      <a class="ml-back" href="/?for=ml#projects">Machine learning projects</a>
+      <h1>{title}</h1>
+      <p class="ml-question">{question}</p>
+      <dl class="ml-facts">
+        {facts.map(({ value, label }) => <div><dt>{label}</dt><dd>{value}</dd></div>)}
+      </dl>
+    </header>
+    <slot />
+    <footer class="ml-footer">
+      <a class="btn btn-secondary" href={`${site.repo}/tree/main/ml-projects`}>Reproduce the experiments</a>
+      <a href="/?for=ml#projects">View more ML work</a>
+    </footer>
+  </article>
+</Base>

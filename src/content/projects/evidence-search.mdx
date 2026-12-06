@@ -1,0 +1,22 @@
+---
+title: Hybrid scientific evidence retrieval
+when: Dec 2026
+order: -1
+placement: card
+roles: [ml, software]
+card:
+  - Benchmarked BM25, quantized MiniLM embeddings, and rank fusion across 5,183 documents and 300 labeled SciFact queries.
+  - Fusion reached 83.3% mean Recall@10. Inspect searches where it recovers a keyword miss and where it pushes a relevant paper below the top ten.
+stack: Python, BM25, ONNX Runtime, sentence embeddings, reciprocal rank fusion, retrieval evaluation
+media:
+  kind: image
+  src: /assets/ml/retrieval.webp
+  width: 800
+  height: 450
+  alt: Top-ten recall comparison for BM25, MiniLM, and hybrid ranking
+  caption: Average recall across the complete labeled test split.
+links:
+  - label: Inspect ranked evidence
+    href: /ml/evidence-search/
+    primary: true
+---

@@ -1,0 +1,137 @@
+---
+import MLProject from '../../layouts/MLProject.astro';
+import evaluation from '../../data/ml/retrieval.json';
+
+const { documents, queries, metrics, examples, hybridRescues, hybridLosses, ndcgDeltaCI } = evaluation;
+const replay = JSON.stringify(examples).replaceAll('<', '\\u003c');
+const percent = (value: number) => (100*value).toFixed(1)+'%';
+const names = { bm25:'BM25', dense:'MiniLM embeddings', hybrid:'Reciprocal rank fusion' } as const;
+const methods = ['bm25','dense','hybrid'] as const;
+const point = (value: number) => (100*value).toFixed(2);
+const facts = [
+  { value: percent(metrics.hybrid.recall), label: 'hybrid mean Recall@10' },
+  { value: String(metrics.hybrid.missed), label: 'hybrid misses, down from '+metrics.bm25.missed+' with BM25' },
+  { value: String(queries), label: 'labeled test queries' },
+];
+---
+
+<MLProject title="Searching for scientific evidence" question="When do keyword search and sentence embeddings help each other, and when does combining rankings bury the right paper?"
+  description="A retrieval benchmark comparing BM25, MiniLM embedding search, and reciprocal rank fusion on 300 SciFact queries, with inspectable rankings and error analysis."
+  facts={facts}>
+  <section class="ml-section" aria-labelledby="retrieval-results">
+    <h2 id="retrieval-results">Rankers on the same test set</h2>
+    <p>Every query was ranked against {documents.toLocaleString('en-US')} paper abstracts. A miss means the top ten contained none of the papers judged relevant by the dataset.</p>
+    <div class="ml-table-wrap" tabindex="0" role="region" aria-label="Retrieval benchmark results">
+      <table class="ml-table">
+        <caption>Macro averages over all labeled test queries. nDCG and reciprocal rank reward earlier relevant hits.</caption>
+        <thead><tr><th scope="col">Ranker</th><th scope="col">Recall@10</th><th scope="col">nDCG@10</th><th scope="col">MRR@10</th><th scope="col">Misses</th></tr></thead>
+        <tbody>
+          {methods.map(key=><tr>
+            <th scope="row">{names[key]}</th><td>{percent(metrics[key].recall)}</td><td>{metrics[key].ndcg.toFixed(3)}</td>
+            <td>{metrics[key].mrr.toFixed(3)}</td><td>{metrics[key].missed}</td>
+          </tr>)}
+        </tbody>
+      </table>
+    </div>
+    <p class="interpretation">Fusion recovered {hybridRescues.bm25} BM25 misses and lost {hybridLosses.bm25} BM25 hits. Against embedding search, it recovered {hybridRescues.dense} misses and lost {hybridLosses.dense} hits. The 95% paired bootstrap interval for the nDCG improvement over BM25 was {point(ndcgDeltaCI.bm25[0]!)} to {point(ndcgDeltaCI.bm25[1]!)} percentage points. That interval spans zero.</p>
+  </section>
+
+  <section class="ml-section" aria-labelledby="search-case-title">
+    <h2 id="search-case-title">Inspect the ranked results</h2>
+    <p>These saved queries illustrate different errors. Switch rankers to see which titles move up or drop out. The topic labels summarize the benchmark queries.</p>
+    <div class="ml-controls">
+      <label>Test query <select id="retrieval-query">
+        {examples.map((example,i)=><option value={i}>{example.label}</option>)}
+      </select></label>
+      <label>Ranker <select id="retrieval-method">
+        {methods.map(key=><option value={key} selected={key==='hybrid'}>{names[key]}</option>)}
+      </select></label>
+    </div>
+
+    <div class="rank-explorer">
+      <dl id="retrieval-ranks" class="first-ranks" aria-label="First known relevant result by ranker"></dl>
+      <div class="rank-results">
+        <p id="retrieval-readout" class="rank-meta" aria-live="polite"></p>
+        <ol id="retrieval-list"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="ml-section" aria-labelledby="retrieval-methods">
+    <h2 id="retrieval-methods">How the experiment works</h2>
+    <div class="method-list">
+      <div><h3>Keyword baseline</h3><p>BM25 ranks documents using term overlap weighted by corpus frequency and document length. It uses the concatenated paper title and abstract with lowercase word tokenization.</p></div>
+      <div><h3>Dense retrieval</h3><p>A pinned quantized MiniLM encoder runs on CPU using ONNX Runtime. It pools and normalizes hidden states, then ranks the document vectors by exact cosine similarity. Longer inputs are truncated to 256 tokens.</p></div>
+      <div><h3>Fusing ranks</h3><p>Reciprocal rank fusion sums inverse ranks with a fixed offset of {evaluation.rrf}. It combines the two ordered lists without calibrating their raw scores. The model and fusion settings were evaluated on the published test split without tuning on test labels.</p></div>
+      <div><h3>Scope of the benchmark</h3><p>The relevance labels cover some evidence in one small corpus. An unlabeled result can still be relevant. The dashboard replays rankings from the experiment and leaves claim verification and answer generation outside its scope.</p></div>
+    </div>
+    <ul class="ml-sources">
+      <li><a href="https://aclanthology.org/2020.emnlp-main.609/">Wadden et al. · SciFact paper</a></li>
+      <li><a href="https://github.com/allenai/scifact/blob/master/LICENSE.md">SciFact annotations and S2ORC corpus attribution</a></li>
+      <li><a href="https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2">MiniLM model card</a></li>
+    </ul>
+  </section>
+</MLProject>
+
+<style>
+  .interpretation { margin-top: 13px !important; }
+  .rank-explorer { display:grid; grid-template-columns:minmax(170px,.62fr) minmax(0,1.65fr); gap:15px; align-items:start; }
+  .first-ranks { border:1px solid var(--rule); border-radius:var(--radius-lg); background:var(--bg-2); margin:0; padding:4px 13px; }
+  .first-ranks :global(div) { display:flex; align-items:baseline; justify-content:space-between; gap:8px; padding:9px 0; }
+  .first-ranks :global(div+div) { border-top:1px solid var(--rule); }
+  .first-ranks :global(dt) { color:var(--fg-2); font-size:.91rem; }
+  .first-ranks :global(dd) { margin:0; font-weight:700; font-variant-numeric:tabular-nums; }
+  .rank-results { border:1px solid var(--rule); border-radius:var(--radius-lg); padding:16px 18px; }
+  .rank-results ol { margin:0; padding-left:23px; }
+  .rank-results :global(li) { padding:7px 0; }
+  .rank-results :global(li+li) { border-top:1px solid var(--rule); }
+  .rank-results :global(.judged) { display:block; color:var(--ok); font-size:.86rem; font-weight:700; }
+  .rank-results :global(.unjudged) { display:block; color:var(--fg-3); font-size:.86rem; }
+  .rank-meta { font-weight:700; color:var(--fg) !important; }
+  @media(max-width:680px) { .rank-explorer { grid-template-columns:1fr; } }
+</style>
+
+<script is:inline type="application/json" id="retrieval-replay" set:html={replay}></script>
+<script>
+  import type evaluation from '../../data/ml/retrieval.json';
+  const names = { bm25:'BM25', dense:'MiniLM embeddings', hybrid:'Rank fusion' } as const;
+  type Ranker = keyof typeof names;
+  const query = document.querySelector<HTMLSelectElement>('#retrieval-query');
+  const method = document.querySelector<HTMLSelectElement>('#retrieval-method');
+  const results = document.getElementById('retrieval-list');
+  const readout = document.getElementById('retrieval-readout');
+  const ranks = document.getElementById('retrieval-ranks');
+
+  const replay = document.getElementById('retrieval-replay')?.textContent;
+
+  if (query && method && results && readout && ranks && replay) {
+    const examples = JSON.parse(replay) as typeof evaluation.examples;
+    const element = (tag: string, content: string) => {
+      const node = document.createElement(tag);
+      node.textContent = content;
+      return node;
+    };
+    const render = () => {
+      const testCase = examples[Number(query.value)];
+      const ranker = method.value as Ranker;
+      if (!testCase || !Object.hasOwn(names,ranker)) return;
+      const bestRank = (key: Ranker) => String(Math.min(...testCase.ranks[key]));
+      ranks.replaceChildren(...(Object.keys(names) as Ranker[]).map(key => {
+        const cell = document.createElement('div');
+        cell.append(element('dt',names[key]),element('dd','#'+bestRank(key)));
+        return cell;
+      }));
+      readout.textContent = `First known relevant result at rank ${bestRank(ranker)}. Showing the top five titles.`;
+      results.replaceChildren(...testCase.lists[ranker].map(doc => {
+        const row = element('li',doc.title);
+        const label = element('span',doc.relevant ? 'Judged relevant' : 'No positive label');
+        label.className = doc.relevant ? 'judged' : 'unjudged';
+        row.append(label);
+        return row;
+      }));
+    };
+    query.addEventListener('change',render);
+    method.addEventListener('change',render);
+    render();
+  }
+</script>

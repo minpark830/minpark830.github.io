@@ -54,8 +54,8 @@ export const roles: Record<Role, RoleProfile> = {
   },
   ml: {
     label: 'Machine learning',
-    skills: 'Python, PyTorch, scikit-learn, time-series models, baseline comparisons, held-out evaluation, error analysis',
-    evidence: { label: 'Pump leak evaluation on 526 test cycles', href: '/pump-leakage/' },
+    skills: 'Python, PyTorch, scikit-learn, time-series forecasting, sentence embeddings, retrieval evaluation, uncertainty calibration',
+    evidence: { label: 'Demand forecasting backtest', href: '/ml/demand-forecast/' },
   },
   controls: {
     label: 'Controls',
