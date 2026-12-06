@@ -73,7 +73,7 @@ const projects = defineCollection({
         description: z.string().max(220),
         facts: z.array(z.object({ label: z.string(), value: z.string() })),
         /** a live instrument shown full width above the text, as Figure 1 */
-        instrument: z.enum(['planner']).optional(),
+        instrument: z.enum(['planner', 'servo']).optional(),
       })
       .optional(),
   }),

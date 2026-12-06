@@ -13,7 +13,7 @@ async function setGain(page: Page, id: string, value: number) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/projects/servo/');
 });
 
 test('the default gains pass all three requirements', async ({ page }) => {

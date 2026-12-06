@@ -9,6 +9,7 @@ card:
 stack: TypeScript, C++17, Vitest, Playwright
 writeup:
   sheet: 4
+  instrument: servo
   description: How the servo on the home page is modeled and controlled, the three requirements it is checked against, and how the browser model is tested against the C++ controller it displays.
   facts:
     - label: Plant
@@ -31,10 +32,10 @@ import pid from '../../../firmware/pid.hpp?raw';
   label="Figure 1"
   captionId="f-loop"
   wide
-  caption="The loop simulated on the home page. The controller, in the dashed box, runs once a millisecond; between samples the motor is integrated with a Runge–Kutta step. Setpoint in magenta, measured position in green, as on the scope."
+  caption="The loop simulated on this page. The controller, in the dashed box, runs once a millisecond; between samples the motor is integrated with a Runge–Kutta step. Setpoint in magenta, measured position in green, as on the scope."
 />
 
-The [live servo on the home page](/#bench) runs this loop in your browser. The setpoint <var>r</var> steps from 0 to 1&#8239;rad at 0.1&#8239;s and back to 0 at 1.1&#8239;s. A constant load <var>d</var> arrives at 0.6&#8239;s, halfway through the step, so one run shows tracking, settling, and holding against a disturbance.
+The [live servo](#bench) runs this loop in your browser. The setpoint <var>r</var> steps from 0 to 1&#8239;rad at 0.1&#8239;s and back to 0 at 1.1&#8239;s. A constant load <var>d</var> arrives at 0.6&#8239;s, halfway through the step, so one run shows tracking, settling, and holding against a disturbance.
 
 ## The plant
 

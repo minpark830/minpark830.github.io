@@ -1,7 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
-import Bench from '../components/Bench.astro';
 import Section from '../components/Section.astro';
 import Experience from '../components/Experience.astro';
 import Projects from '../components/Projects.astro';
@@ -41,9 +40,9 @@ const person = {
   <Projects />
   <Experience />
   <Skills />
-  <Section id="servo-demo" title="Live demo">
-    <p class="sec-lede">Tune a C++ position controller in a browser simulation and inspect its response under load.</p>
-    <div slot="after"><Bench /></div>
+  <Section id="bench" title="Live servo demo">
+    <p class="sec-lede">Tune a PID controller and see how gains affect overshoot, settling time, and error under load.</p>
+    <p><a class="btn btn-secondary" href="/projects/servo/#bench">Open the simulator</a></p>
   </Section>
   <Education />
   <Contact />

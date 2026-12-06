@@ -3,7 +3,7 @@
 Minwoo Park's portfolio, live at **https://minpark830.github.io**.
 
 A static site built with [Astro](https://astro.build) and TypeScript. The home
-page includes a role-filtered project gallery and a live PID servo you can tune. A second live instrument
+page includes a role-filtered project gallery and links to a live PID servo you can tune. A second instrument
 plans jerk-limited moves and shows the vibration they leave in a payload, and
 project write-ups go deeper than the cards. Every change is type-checked, unit-tested, checked in a
 real browser for accessibility and behavior, and held to Lighthouse budgets

@@ -4,6 +4,7 @@
 import type { MarkdownHeading } from 'astro';
 import Base from './Base.astro';
 import Planner from '../components/Planner.astro';
+import Bench from '../components/Bench.astro';
 import { site } from '../data/site';
 import type { Project } from '../lib/sheets';
 
@@ -71,6 +72,8 @@ const jsonLd = {
         <Planner label="Figure 1" captionId="f-planner" />
       </div>
     )}
+
+    {w.instrument === 'servo' && <div class="sheet-instrument"><Bench /></div>}
 
     <div class="sheet-grid">
       <nav class="toc no-print" aria-labelledby="toc-title">
