@@ -16,7 +16,7 @@ test('retrieval explorer exposes ranked matches and a fusion failure', async ({ 
   await expect(page.locator('#retrieval-list > li')).toHaveCount(5);
   await page.getByLabel('Test query').selectOption('2');
   await expect(page.locator('#retrieval-readout')).toContainText('rank 20');
-  await page.getByLabel('Ranker').selectOption('dense');
+  await page.getByRole('combobox', { name: /^Ranker\b/ }).selectOption('dense');
   await expect(page.locator('#retrieval-readout')).toContainText('rank 3');
   await expect(page.locator('#retrieval-list .judged').first()).toBeVisible();
 });
