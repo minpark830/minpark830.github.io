@@ -1,0 +1,40 @@
+---
+interface Props {
+  label: string;
+  id: string;
+  options: { value: string | number; label: string }[];
+  selected?: string | number;
+}
+const { label, id, options, selected = options[0]?.value } = Astro.props;
+---
+
+<div data-replay-picker>
+  <div class="ml-controls">
+    <div class="ml-field">
+      <label for={id}>{label}</label>
+      <select id={id} data-replay-select>
+        {options.map((option) => <option value={option.value} selected={option.value === selected}>{option.label}</option>)}
+      </select>
+    </div>
+  </div>
+  <slot />
+</div>
+
+<script>
+  for (const replay of document.querySelectorAll<HTMLElement>('[data-replay-picker]')) {
+    const select = replay.querySelector<HTMLSelectElement>('[data-replay-select]');
+    if (!select) continue;
+
+    const panels = replay.querySelectorAll<HTMLElement>(':scope > [data-replay-panel]');
+    const render = () => {
+      for (const panel of panels) panel.hidden = panel.dataset['replayPanel'] !== select.value;
+    };
+    select.addEventListener('change', render);
+    render();
+  }
+</script>
+
+<style>
+  .ml-field { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: 100%; gap: 2px; }
+  @media (max-width: 600px) { .ml-field { width: 100%; } }
+</style>

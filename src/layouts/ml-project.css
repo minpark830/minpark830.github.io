@@ -47,3 +47,22 @@
   .ml-table :is(th,td) { padding: 8px 5px; }
   .ml-controls label { width: 100%; }
 }
+
+.ml-evidence { border: 1px solid var(--rule); border-radius: var(--radius-lg); background: var(--bg-2); padding: clamp(12px, 3vw, 22px); }
+.ml-example-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-block: 12px; }
+.ml-example-grid p { margin: 0; }
+.ml-example-grid > div { min-width: 0; padding: 13px; border: 1px solid var(--rule); border-radius: 6px; background: var(--bg); overflow-wrap: anywhere; }
+.ml-chart { margin: 13px 0 0; padding: clamp(12px, 3vw, 20px); border-radius: var(--radius-lg); background: #132735; color: #edf4f8; }
+.ml-chart figcaption { margin-bottom: 11px; color: #c4dce8; font-size: .9rem; }
+.ml-chart-row { display: grid; grid-template-columns: minmax(7em, .72fr) minmax(34px, 1fr) minmax(4em, max-content); gap: 9px; align-items: center; padding-block: 5px; font-size: .91rem; }
+.ml-chart-row strong { text-align: right; font-variant-numeric: tabular-nums; }
+.ml-chart-track { position: relative; height: 11px; background: #36505f; border-radius: 3px; }
+.ml-chart-track > span { position: absolute; height: 100%; border-radius: 3px; background: var(--ml-mint); }
+.ml-chart-track > .reference { background: var(--ml-blue); }
+.ml-chart-track > .warning { background: var(--ml-orange); }
+.ml-chart + .ml-chart { margin-top: 12px; }
+.ml-chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 13px; }
+.ml-chart-grid .ml-chart { margin: 0; }
+.ml-scroll-note { margin-top: 10px !important; }
+@media (max-width:720px) { .ml-chart-grid { grid-template-columns: 1fr; } }
+@media (max-width:540px) { .ml-example-grid { grid-template-columns: 1fr; } }

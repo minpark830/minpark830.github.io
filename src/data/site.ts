@@ -22,7 +22,7 @@ export const site = {
 
 
 /** Project filters and the skills that each role's work demonstrates. */
-export const roleIds = ['electrical', 'hardware', 'embedded', 'software', 'ml', 'controls'] as const;
+export const roleIds = ['electrical', 'hardware', 'embedded', 'software', 'ml', 'ai-systems', 'controls'] as const;
 export type Role = (typeof roleIds)[number];
 
 interface RoleProfile {
@@ -56,6 +56,11 @@ export const roles: Record<Role, RoleProfile> = {
     label: 'Machine learning',
     skills: 'Python, PyTorch, scikit-learn, time-series forecasting, sentence embeddings, retrieval evaluation, uncertainty calibration',
     evidence: { label: 'Demand forecasting backtest', href: '/ml/demand-forecast/' },
+  },
+  'ai-systems': {
+    label: 'AI systems',
+    skills: 'Transformer inference, KV caching, activation patching, model evaluation, ONNX Runtime',
+    evidence: { label: 'Exact decoding benchmark', href: '/ml/exact-decoding/' },
   },
   controls: {
     label: 'Controls',

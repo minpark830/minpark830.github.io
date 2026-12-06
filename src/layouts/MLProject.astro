@@ -8,15 +8,18 @@ interface Props {
   description: string;
   question: string;
   facts: { value: string; label: string }[];
+  sourcePath?: string;
+  systems?: boolean;
 }
-const { title, description, question, facts } = Astro.props;
+const { title, description, question, facts, sourcePath = 'ml-projects', systems = false } = Astro.props;
+const collection = systems ? '/?for=ai-systems#projects' : '/?for=ml#projects';
 ---
 
 <Base title={`${title} | ${site.name}`} description={description} ogType="article"
   sheet={{ n: null, of: 0, title }}>
   <article class="ml-page wrap">
     <header class="ml-hero">
-      <a class="ml-back" href="/?for=ml#projects">Machine learning projects</a>
+      <a class="ml-back" href={collection}>{systems ? 'AI systems projects' : 'Machine learning projects'}</a>
       <h1>{title}</h1>
       <p class="ml-question">{question}</p>
       <dl class="ml-facts">
@@ -25,8 +28,8 @@ const { title, description, question, facts } = Astro.props;
     </header>
     <slot />
     <footer class="ml-footer">
-      <a class="btn btn-secondary" href={`${site.repo}/tree/main/ml-projects`}>Reproduce the experiments</a>
-      <a href="/?for=ml#projects">View more ML work</a>
+      <a class="btn btn-secondary" href={`${site.repo}/tree/main/${sourcePath}`}>Reproduce the experiments</a>
+      <a href={collection}>{systems ? 'View more AI systems work' : 'View more ML work'}</a>
     </footer>
   </article>
 </Base>

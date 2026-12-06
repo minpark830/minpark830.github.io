@@ -1,0 +1,22 @@
+---
+title: Faster decoding with prompt lookup
+when: Nov 2026
+order: 16
+placement: card
+roles: [ai-systems, ml, software]
+card:
+  - Implemented GPT-2 prompt lookup with KV-cache rollback. All 12 prompts matched the cached greedy baseline token for token across repeated trials.
+  - Throughput rose 2.75× on repeated text and 1.12× on open-ended prose. Inspect latency and proposal acceptance for all 72 timed requests.
+stack: Python, PyTorch, GPT-2, KV caching, speculative decoding, performance benchmarking
+media:
+  kind: image
+  src: /assets/ml/exact-decoding.webp
+  width: 800
+  height: 450
+  alt: Token throughput comparison for cached greedy decoding and prompt lookup on repeated text and prose
+  caption: CPU throughput for the two decoding methods.
+links:
+  - label: Replay the inference benchmark
+    href: /ml/exact-decoding/
+    primary: true
+---

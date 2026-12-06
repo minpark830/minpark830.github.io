@@ -1,0 +1,117 @@
+---
+import MLProject from '../../layouts/MLProject.astro';
+import ReplayPicker from '../../components/ReplayPicker.astro';
+import study from '../../../ml-projects/frontier-lm/interpretability/results.json';
+
+const { summary, development, test } = study;
+const [layer, head] = summary.selected.split('.');
+const grid = summary.dev_grid as Record<string, number>;
+const layers = [...new Set(Object.keys(grid).map((key) => key.split('.')[0]!))].sort((a, b) => Number(a) - Number(b));
+const heads = Array.from({ length: 12 }, (_, index) => index);
+const cellMax = Math.max(...Object.values(grid).map(Math.abs));
+const signed = (value: number, decimals = 2) => (value >= 0 ? '+' : '−') + Math.abs(value).toFixed(decimals);
+const effects = [
+  { name: `Layer ${layer}, head ${head}`, ...summary.selected_effect },
+  { name: 'Different head, same layer', ...summary.other_head },
+  { name: 'Same head, previous position', ...summary.previous_position },
+];
+const conditions = (row: (typeof test)[number]) => [
+  { name: 'Original prompt', value: row.clean, color: 'reference' },
+  { name: 'Swapped prompt', value: row.corrupt, color: 'warning' },
+  { name: 'Selected head patched', value: (row.patched as Record<string, number>)[summary.selected]!, color: '' },
+  { name: 'Different head patched', value: row.patched.other_head, color: 'reference' },
+  { name: 'Previous position patched', value: row.patched.previous_position, color: 'reference' },
+];
+const scale = Math.ceil(Math.max(...test.flatMap((row) => conditions(row).map(({ value }) => Math.abs(value)))));
+const facts = [
+  { value: '48', label: 'attention heads screened on development prompts' },
+  { value: '32', label: 'evaluation prompts with different names and templates' },
+  { value: (100 * summary.selected_effect.recovery).toFixed(1) + '%', label: 'of the held-out recipient logit gap restored' },
+];
+---
+
+<MLProject title="What one GPT-2 attention head changes" systems sourcePath="ml-projects/frontier-lm"
+  description="A controlled GPT-2 activation patching study with a 48-head development screen, held-out prompts, two controls, and interactive logit comparisons."
+  question="If a name swap changes who GPT-2 expects to receive an object, how much of that preference can one attention head restore?"
+  facts={facts}>
+  <section class="ml-section" aria-labelledby="patch-result">
+    <h2 id="patch-result">Held-out interventions</h2>
+    <p>The selected head shifted the average logit margin {signed(summary.selected_effect.delta_logits)} toward the original recipient. The average margin still favored the swapped prompt’s recipient after patching.</p>
+    <div class="ml-table-wrap" tabindex="0" role="region" aria-label="Held-out attention patching results">
+      <table class="ml-table">
+        <caption>Mean change from the swapped prompt on {test.length} held-out examples. Layer and head numbers start at zero.</caption>
+        <thead><tr><th scope="col">Intervention</th><th scope="col">Margin change (logits)</th><th scope="col">Gap restored</th></tr></thead>
+        <tbody>{effects.map((row) => <tr><th scope="row">{row.name}</th><td>{signed(row.delta_logits, 4)}</td><td>{(100 * row.recovery).toFixed(3)}%</td></tr>)}</tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ml-section" aria-labelledby="patch-replay">
+    <h2 id="patch-replay">Inspect held-out prompts</h2>
+    <p>Each bar compares the same two names. Positive scores favor the original recipient. The center line marks equal logits.</p>
+    <ReplayPicker id="patch-prompt" label="Held-out prompt" options={test.map((row, index) => ({
+      value: index, label: `Template ${row.template + 1} · ${row.prompt.split(' ').slice(0, 7).join(' ')}… · ${row.recipient}`,
+    }))}>
+      {test.map((row, index) => <div class="ml-evidence" data-replay-panel={index} hidden={index !== 0}>
+        <div class="ml-example-grid">
+          <div><h3>Original · recipient {row.recipient}</h3><p>{row.prompt} …</p></div>
+          <div><h3>Swapped giver</h3><p>{row.counterfactual} …</p></div>
+        </div>
+        <figure class="ml-chart">
+          <figcaption>Original recipient’s logit minus the other name’s logit</figcaption>
+          {conditions(row).map(({ name, value, color }) => <div class="ml-chart-row">
+            <span>{name}</span>
+            <span class="ml-chart-track diverging" aria-hidden="true"><span class={color} style={{
+              left: Math.min(50, 50 + 50 * value / scale) + '%',
+              width: (50 * Math.abs(value) / scale) + '%',
+            }}></span></span>
+            <strong>{signed(value, 3)}</strong>
+          </div>)}
+        </figure>
+      </div>)}
+    </ReplayPicker>
+  </section>
+
+  <section class="ml-section" aria-labelledby="patch-screen">
+    <h2 id="patch-screen">Development screen</h2>
+    <p>Each cell gives mean margin change over {development.length} development prompts. Head {head} in layer {layer} had the highest score and was frozen before the held-out evaluation.</p>
+    <div class="ml-table-wrap" tabindex="0" role="region" aria-label="Development head heatmap">
+      <table class="ml-table head-grid">
+        <caption>Average change in the recipient logit margin, by layer and head</caption>
+        <thead><tr><th scope="col">Layer</th>{heads.map((index) => <th scope="col" aria-label={`Head ${index}`}>{index}</th>)}</tr></thead>
+        <tbody>{layers.map((row) => <tr>
+          <th scope="row">{row}</th>
+          {heads.map((column) => {
+            const key = row + '.' + column;
+            const value = grid[key]!;
+            return <td class:list={[{ selected: key === summary.selected }]} style={{
+              '--strength': (52 * Math.abs(value) / cellMax) + '%',
+              '--heat': value >= 0 ? '#2bae88' : '#f07c42',
+            }}>{signed(value)}</td>;
+          })}
+        </tr>)}</tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ml-section" aria-labelledby="patch-method">
+    <h2 id="patch-method">Counterfactual design</h2>
+    <div class="method-list">
+      <div><h3>Change the giver</h3><p>Swap the giver in a two-name sentence. Measure the original recipient’s logit minus the other candidate’s logit in both runs.</p></div>
+      <div><h3>Intervene before the output projection</h3><p>Copy one head’s activation from the original run into the swapped run at the final prompt token. Recompute the rest of the forward pass.</p></div>
+      <div><h3>Compare controls</h3><p>Use a different head in the same layer and move the selected head’s patch one token earlier. A same-input patch checks that the intervention preserves logits when the activation already matches.</p></div>
+      <div><h3>Scope</h3><p>The held-out prompts reuse a small set of templates and names. The result isolates one contribution to a two-name preference in GPT-2 small.</p></div>
+    </div>
+    <ul class="ml-sources">
+      <li><a href="https://arxiv.org/abs/2211.00593">Wang et al. · Interpretability in the Wild</a></li>
+      <li><a href="/ml/exact-decoding/">View the GPT-2 decoding benchmark</a></li>
+    </ul>
+  </section>
+</MLProject>
+
+<style>
+  .diverging::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; border-left: 1px solid #d4e6ee; }
+  .head-grid td { color: #10212c; background: color-mix(in srgb, var(--heat) var(--strength), #edf3f6); }
+  .head-grid .selected { box-shadow: inset 0 0 0 2px #10212c; font-weight: 700; }
+  .head-grid :is(th, td) { text-align: center; padding-inline: 8px; }
+</style>

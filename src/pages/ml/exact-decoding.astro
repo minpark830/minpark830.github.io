@@ -1,0 +1,97 @@
+---
+import MLProject from '../../layouts/MLProject.astro';
+import ReplayPicker from '../../components/ReplayPicker.astro';
+import benchmark from '../../../ml-projects/frontier-lm/inference/results.json';
+
+const workloads = Object.entries(benchmark.summary);
+const baselineName = 'Cached greedy';
+const lookupName = 'Prompt lookup';
+const workloadName = (name: string) => name === 'repeated text' ? 'Repeated text' : 'Open-ended prose';
+const speedup = (stats: (typeof workloads)[number][1]) => ((stats[1]?.tokens_per_second ?? 0) / (stats[0]?.tokens_per_second ?? 1)).toFixed(2);
+const throughput = (value: number) => value.toFixed(1);
+const milliseconds = (value: number) => Math.round(value).toLocaleString('en-US');
+const cases = benchmark.rows.filter((row) => row.repeat === 0 && row.lookahead === 0)
+  .sort((left, right) => Number(left.group !== 'repeated text') - Number(right.group !== 'repeated text')
+    || left.prompt - right.prompt)
+  .map((row, index) => ({
+    ...row,
+    index,
+    label: `${workloadName(row.group)} · ${row.text.trim().split(' ').slice(0, 6).join(' ')}…`,
+    trials: benchmark.rows.filter((trial) => trial.group === row.group && trial.prompt === row.prompt)
+      .sort((a, b) => a.repeat - b.repeat || a.lookahead - b.lookahead),
+  }));
+const maxSpeed = Math.max(...workloads.flatMap(([, stats]) => stats.map((row) => row.tokens_per_second)));
+const facts = [
+  { value: speedup(benchmark.summary['repeated text']) + '×', label: 'throughput on deliberately repeated prompts' },
+  { value: speedup(benchmark.summary['open-ended prose']) + '×', label: 'throughput on open-ended prose' },
+  { value: cases.length + ' / ' + cases.length, label: 'prompts with identical output tokens across methods and repeats' },
+];
+---
+
+<MLProject title="Faster decoding with prompt lookup" systems sourcePath="ml-projects/frontier-lm"
+  description="A GPT-2 CPU inference benchmark comparing KV-cached greedy decoding with prompt lookup. Inspect token parity, verification calls, and tail latency."
+  question="How much work can GPT-2 skip by proposing tokens from its own prompt and checking several at once?"
+  facts={facts}>
+  <section class="ml-section" aria-labelledby="decode-results">
+    <h2 id="decode-results">Same output, different inference cost</h2>
+    <p>Both decoders use the same GPT-2 checkpoint, greedy rule, and KV cache. On repeated prompts, prompt lookup cut model calls from 32 to 8. On open-ended prose, it averaged 28.5 calls and the observed p95 request time increased by 37 ms.</p>
+    <div class="ml-chart-grid">
+      {workloads.map(([group, stats]) => <figure class="ml-chart">
+        <figcaption>{workloadName(group)} · generated tokens per second</figcaption>
+        {stats.map((method) => <div class="ml-chart-row">
+          <span>{method.lookahead ? lookupName : baselineName}</span>
+          <span class="ml-chart-track" aria-hidden="true"><span class:list={[{ reference: !method.lookahead }]} style={{ width: (100 * method.tokens_per_second / maxSpeed) + '%' }}></span></span>
+          <strong>{throughput(method.tokens_per_second)}</strong>
+        </div>)}
+      </figure>)}
+    </div>
+    <div class="ml-table-wrap" tabindex="0" role="region" aria-label="Inference benchmark results">
+      <table class="ml-table">
+        <caption>18 requests per workload and decoder. The p95 is descriptive for this small sample.</caption>
+        <thead><tr><th scope="col">Workload and decoder</th><th scope="col">Median (ms)</th><th scope="col">p95 (ms)</th><th scope="col">Mean calls</th><th scope="col">Draft accepted</th></tr></thead>
+        <tbody>{workloads.flatMap(([group, stats]) => stats.map((method) => <tr>
+          <th scope="row">{workloadName(group)} · {method.lookahead ? lookupName : baselineName}</th>
+          <td>{milliseconds(method.median_ms)}</td><td>{milliseconds(method.p95_ms)}</td>
+          <td>{method.calls_per_prompt}</td><td>{method.proposed ? method.accepted + '/' + method.proposed : '—'}</td>
+        </tr>))}</tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ml-section" aria-labelledby="decode-replay">
+    <h2 id="decode-replay">Replay all 12 benchmark prompts</h2>
+    <p>Choose a prompt to see the saved completion and three timed runs per decoder. Rollback counts a model pass in which at least one proposed token disagreed with the greedy answer.</p>
+    <ReplayPicker id="decode-prompt" label="Benchmark prompt" options={cases.map((item) => ({ value: item.index, label: item.label }))}>
+      {cases.map((item) => <div class="ml-evidence" data-replay-panel={item.index} hidden={item.index !== 0}>
+        <div class="ml-example-grid">
+          <div><h3>Prompt</h3><p>{item.text}</p></div>
+          <div><h3>Shared completion</h3><p>{item.completion}</p></div>
+        </div>
+        <div class="ml-table-wrap" tabindex="0" role="region" aria-label="Individual inference trials">
+          <table class="ml-table">
+            <thead><tr><th scope="col">Run</th><th scope="col">Decoder</th><th scope="col">Time (ms)</th><th scope="col">Calls</th><th scope="col">Accepted</th><th scope="col">Rollbacks</th></tr></thead>
+            <tbody>{item.trials.map((trial) => <tr>
+              <th scope="row">{trial.repeat + 1}</th><td>{trial.lookahead ? lookupName : baselineName}</td>
+              <td>{milliseconds(1000 * trial.seconds)}</td><td>{trial.calls}</td>
+              <td>{trial.lookahead ? trial.accepted + '/' + trial.proposed : '—'}</td><td>{trial.rollbacks}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+      </div>)}
+    </ReplayPicker>
+  </section>
+
+  <section class="ml-section" aria-labelledby="decode-method">
+    <h2 id="decode-method">Design and measurement</h2>
+    <div class="method-list">
+      <div><h3>Propose</h3><p>Search token history for an earlier match to the last two to four tokens. Copy up to four tokens following that match as a candidate continuation.</p></div>
+      <div><h3>Verify and advance</h3><p>Score the candidate in one model pass. Keep the matching prefix, emit the greedy correction at the first disagreement, and crop the KV cache to discard rejected positions. Check token IDs against the baseline.</p></div>
+      <div><h3>Time requests</h3><p>Run 72 shuffled requests after warmup. Timings include prefill and decoding up to 32 output tokens and exclude model loading and tokenization.</p></div>
+      <div><h3>Benchmark scope</h3><p>Local Arm64 CPU, float32, four PyTorch threads, batch size one. The deliberately repetitive workload favors the technique. GPU batching and production traffic would require fresh measurements.</p></div>
+    </div>
+    <ul class="ml-sources">
+      <li><a href="https://huggingface.co/openai-community/gpt2/tree/607a30d783dfa663caf39e06633721c8d4cfcd7e">Pinned GPT-2 checkpoint</a></li>
+      <li><a href="/ml/attention-patching/">Explore GPT-2 attention-head interventions</a></li>
+    </ul>
+  </section>
+</MLProject>

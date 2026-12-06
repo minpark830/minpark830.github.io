@@ -1,0 +1,131 @@
+---
+import MLProject from '../../layouts/MLProject.astro';
+import ReplayPicker from '../../components/ReplayPicker.astro';
+import evaluation from '../../data/ml/selective-qa.json';
+
+const { policies, examples, calibrationSize, calibrationArticles, testSize, testArticles, truncated, bootstrap, coverageFloor, calibrationCovered } = evaluation;
+const defaultKey = 'locked';
+const unconstrained = policies.find(({ key }) => key === 'unconstrained')!;
+const baseline = policies.find(({ key }) => key === 'all')!;
+const locked = policies.find(({ key }) => key === defaultKey)!;
+const percent = (fraction: number) => (fraction * 100).toFixed(1) + '%';
+const count = (value: number) => value.toLocaleString('en-US');
+const costRate = (cost: number) => (100 * cost / testSize).toFixed(1);
+const thresholdLabel = (threshold: number) => threshold > 1 ? 'Above 1' : threshold.toFixed(3);
+const facts = [
+  { value: count(testSize), label: 'questions on held-out articles' },
+  { value: percent(locked.unsupported / locked.impossible), label: 'of unanswerable questions still received a span' },
+  { value: percent(locked.answered / testSize), label: 'of all questions answered at the locked threshold' },
+];
+---
+
+<MLProject title="When should a QA model abstain?" systems sourcePath="ml-projects#selective-question-answering"
+  description="An article-split SQuAD 2.0 evaluation of DistilBERT abstention, with cost-based calibration, held-out error analysis, and a case replay."
+  question="Can a confidence threshold stop a passage-based model from returning an unsupported answer, and how many good answers does it withhold?"
+  facts={facts}>
+  <section class="ml-section" aria-labelledby="qa-summary">
+    <h2 id="qa-summary">Fewer unsupported answers come at a cost</h2>
+    <p>Always answering returned a span for every unanswerable question. The locked policy withheld {count(locked.impossible - locked.unsupported)} of those spans and also lost {count(baseline.correct - locked.correct)} exact answers on answerable questions.</p>
+    <div class="ml-table-wrap" tabindex="0" role="region" aria-label="Held-out abstention results">
+      <table class="ml-table">
+        <caption>Coverage uses all questions. Unsupported rate uses unanswerable questions. Answerable EM counts an abstention as a miss.</caption>
+        <thead><tr><th scope="col">Policy</th><th scope="col">Coverage</th><th scope="col">Unsupported rate</th><th scope="col">Answerable EM</th><th scope="col">Cost per 100</th></tr></thead>
+        <tbody>{policies.map((policy) => <tr class:list={[{ locked: policy.key === defaultKey }]}>
+          <th scope="row">{policy.name}</th><td>{percent(policy.answered / policy.total)}</td>
+          <td>{percent(policy.unsupported / policy.impossible)}</td><td>{percent(policy.correct / policy.answerable)}</td>
+          <td>{costRate(policy.cost)}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    <p class="ml-scroll-note">The reduction in cost versus always answering had a 95% article-bootstrap interval of {bootstrap[0]?.toFixed(1)} to {bootstrap[1]?.toFixed(1)} points per 100 questions. {unconstrained.answered === 0 && 'Without the coverage floor, minimizing calibration cost led to abstaining on every question.'}</p>
+  </section>
+
+  <section class="ml-section" aria-labelledby="qa-replay">
+    <h2 id="qa-replay">Change the policy and inspect a case</h2>
+    <p>Thresholds were chosen on calibration articles. Switch policies to compare held-out results and see whether the policy returns the model’s proposed span on a saved example.</p>
+    <div class="ml-controls">
+      <label>Abstention policy
+        <select id="qa-policy">
+          {policies.map((policy) => <option value={policy.key} data-threshold={policy.threshold} selected={policy.key === defaultKey}>{policy.name}</option>)}
+        </select>
+      </label>
+    </div>
+    <div aria-live="polite">
+      {policies.map((policy) => <figure class="ml-chart" data-qa-metrics={policy.key} hidden={policy.key !== defaultKey}>
+        <figcaption>{policy.name} · confidence threshold {thresholdLabel(policy.threshold)}</figcaption>
+        {[
+          { label: 'Coverage', amount: policy.answered / policy.total, color: 'reference' },
+          { label: 'Unsupported rate', amount: policy.unsupported / policy.impossible, color: 'warning' },
+          { label: 'Answerable exact match', amount: policy.correct / policy.answerable, color: '' },
+        ].map(({ label, amount, color }) => <div class="ml-chart-row">
+          <span>{label}</span><span class="ml-chart-track" aria-hidden="true"><span class={color} style={{ width: percent(amount) }}></span></span>
+          <strong>{percent(amount)}</strong>
+        </div>)}
+      </figure>)}
+    </div>
+
+    <ReplayPicker id="qa-example" label="Held-out example" options={examples.map((row, index) => ({ value: index, label: row.label }))}>
+      {examples.map((row, index) => {
+        const [start = 0, end = 0] = row.offsets;
+        const characters = Array.from(row.context);
+        return <div class="ml-evidence" data-replay-panel={index} data-confidence={row.score} hidden={index !== 0}>
+          <h3>{row.question}</h3>
+          <p class="qa-decision" aria-live="polite">Decision: <strong data-qa-decision>{row.score >= locked.threshold ? 'Return the span' : 'Abstain'}</strong> · Confidence {row.score.toFixed(3)}</p>
+          <div class="ml-example-grid">
+            <div><h3>Model’s proposed span</h3><p>{row.answer}</p></div>
+            <div><h3>Reference</h3><p>{row.references.length ? [...new Set(row.references)].join(' · ') : 'Unanswerable from the passage'}</p></div>
+          </div>
+          <details>
+            <summary>Read passage with the proposed span highlighted</summary>
+            <p>{characters.slice(0, start).join('')}<mark>{characters.slice(start, end).join('')}</mark>{characters.slice(end).join('')}</p>
+            <p class="qa-credit">Source passage and question from SQuAD 2.0. <a href={`https://en.wikipedia.org/wiki/${encodeURIComponent(row.article)}`}>Wikipedia article · {row.article.replaceAll('_', ' ')}</a></p>
+          </details>
+        </div>;
+      })}
+    </ReplayPicker>
+  </section>
+
+  <section class="ml-section" aria-labelledby="qa-method">
+    <h2 id="qa-method">How the evaluation works</h2>
+    <div class="method-list">
+      <div><h3>Model and score</h3><p>An INT8 DistilBERT checkpoint fine-tuned on SQuAD 1.1 selects a span of up to 30 tokens. Confidence is the geometric mean of the selected start and end probabilities after normalizing over passage tokens. This score measures span preference rather than answerability probability.</p></div>
+      <div><h3>Split by article</h3><p>A fixed title hash assigns {count(calibrationSize)} questions from {calibrationArticles} articles for calibration and {count(testSize)} from {testArticles} distinct articles for evaluation. The model receives at most 384 tokens per example. {count(truncated)} evaluation inputs exceeded that length.</p></div>
+      <div><h3>Define the costs</h3><p>Returning a span on an unanswerable question costs two points. A wrong span or abstention on an answerable question costs one. The exact-match score strips punctuation, articles, and case, then compares against all reference spans.</p></div>
+      <div><h3>Freeze the decision</h3><p>Choose the lowest-cost threshold that answers at least {percent(coverageFloor)} on calibration articles. It answered {count(calibrationCovered)} of {count(calibrationSize)} there. Favor the higher threshold on ties, then freeze it for evaluation. The result describes an extractive model on a public benchmark with this cost model.</p></div>
+    </div>
+    <ul class="ml-sources">
+      <li><a href="https://rajpurkar.github.io/SQuAD-explorer/">SQuAD 2.0 dataset</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, example highlights added)</li>
+      <li><a href="https://huggingface.co/distilbert/distilbert-base-cased-distilled-squad">DistilBERT model card</a></li>
+      <li><a href="/ml/evidence-search/">View the scientific retrieval benchmark</a></li>
+    </ul>
+  </section>
+</MLProject>
+
+<style>
+  .locked { background: var(--bg-2); }
+  .qa-decision { margin-top: 8px !important; }
+  .qa-decision strong { color: var(--fg); }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; font-weight: 700; }
+  details p { margin-top: 8px !important; }
+  .qa-credit { font-size: .87rem; }
+  mark { background: #f7d789; color: #212c34; border-radius: 2px; }
+</style>
+
+<script>
+  const policy = document.querySelector<HTMLSelectElement>('#qa-policy');
+  if (policy) {
+    const metrics = document.querySelectorAll<HTMLElement>('[data-qa-metrics]');
+    const decisions = document.querySelectorAll<HTMLElement>('[data-confidence]');
+    const render = () => {
+      const threshold = Number(policy.selectedOptions[0]?.dataset['threshold']);
+      for (const panel of metrics) panel.hidden = panel.dataset['qaMetrics'] !== policy.value;
+      for (const panel of decisions) {
+        const decision = panel.querySelector('[data-qa-decision]');
+        if (decision) decision.textContent = Number(panel.dataset['confidence']) >= threshold ? 'Return the span' : 'Abstain';
+      }
+    };
+    policy.addEventListener('change', render);
+    render();
+  }
+</script>

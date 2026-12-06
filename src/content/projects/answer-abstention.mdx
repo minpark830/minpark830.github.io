@@ -1,0 +1,22 @@
+---
+title: When should a QA model abstain?
+when: Dec 2026
+order: 17
+placement: card
+roles: [ai-systems, ml, software]
+card:
+  - Designed an article-split SQuAD 2.0 evaluation of confidence gating for extractive question answering. Tested a fixed policy on 7,951 questions.
+  - Cut the unsupported answer rate from 100% to 47.1% on unanswerable cases. See how much answerable exact match the policy gives up and why an unconstrained policy declines every question.
+stack: Python, DistilBERT, ONNX Runtime, selective prediction, calibration, error analysis
+media:
+  kind: image
+  src: /assets/ml/answer-abstention.webp
+  width: 800
+  height: 450
+  alt: Unsupported answer rates and answerable exact match for always answering and confidence gating
+  caption: Held-out tradeoff between returning unsupported spans and missing answerable questions.
+links:
+  - label: Test the abstention policy
+    href: /ml/answer-abstention/
+    primary: true
+---

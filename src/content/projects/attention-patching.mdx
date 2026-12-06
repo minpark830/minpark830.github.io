@@ -1,0 +1,22 @@
+---
+title: Causal attention-head patching
+when: Nov 2026
+order: 18
+placement: card
+roles: [ai-systems, ml]
+card:
+  - Screened 48 GPT-2 attention heads and tested one on 32 held-out prompts with new names and templates.
+  - That head restored 22.9% of the recipient logit gap. Inspect the head sweep and compare each patch against two controls.
+stack: Python, PyTorch hooks, GPT-2, counterfactuals, mechanistic interpretability
+media:
+  kind: image
+  src: /assets/ml/attention-patching.webp
+  width: 800
+  height: 450
+  alt: GPT-2 logit margin changes for the selected head and two controls
+  caption: Mean margin changes across 32 held-out prompts.
+links:
+  - label: Explore the attention-head results
+    href: /ml/attention-patching/
+    primary: true
+---
