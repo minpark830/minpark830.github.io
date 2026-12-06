@@ -69,3 +69,17 @@ test('Model Atlas opens all nine lessons and recalculates the GPT-2 example', as
   await page.getByRole('button', { name: 'Reset' }).click();
   await expect(page.locator('#metric')).toHaveText(startingProbability);
 });
+
+test('hardware and machine learning links open the relevant evidence', async ({ page }) => {
+  await page.goto('/?for=hardware#project-digital-design-lab');
+  await expect(page.getByRole('radio', { name: /Hardware/ })).toBeChecked();
+  await expect(page.locator('#project-pcb-design')).toBeVisible();
+  await expect(page.locator('#project-digital-design-lab')).toBeVisible();
+  await expect(page.locator('#project-pump-leakage')).toBeHidden();
+
+  await page.goto('/?for=ml#projects');
+  await expect(page.getByRole('radio', { name: /Machine learning/ })).toBeChecked();
+  await expect(page.locator('#project-pump-leakage')).toBeVisible();
+  await expect(page.locator('#project-model-atlas')).toBeVisible();
+  await expect(page.locator('#project-pcb-design')).toBeHidden();
+});

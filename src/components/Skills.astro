@@ -1,26 +1,62 @@
 ---
 import Section from './Section.astro';
 import { skills } from '../data/profile';
+import { roleIds, roles } from '../data/site';
 ---
 
-<Section id="skills" title="Skills">
-  <dl class="skills">
-    {skills.map((s) => (
-      <div>
-        <dt>{s.group}</dt>
-        <dd>{s.items}</dd>
-      </div>
-    ))}
-  </dl>
+<Section id="skills" title="Skills in practice">
+  <div slot="after" class="skills-body">
+    <ul class="role-grid">
+      {roleIds.map((id) => {
+        const role = roles[id];
+        return (
+          <li>
+            <h3>{role.label}</h3>
+            <p>{role.skills}</p>
+            <a href={role.evidence.href}>{role.evidence.label}</a>
+          </li>
+        );
+      })}
+    </ul>
+    <details class="toolkit">
+      <summary>Full technical toolkit</summary>
+      <dl>
+        {skills.map((s) => (
+          <div><dt>{s.group}</dt><dd>{s.items}</dd></div>
+        ))}
+      </dl>
+    </details>
+  </div>
 </Section>
 
 <style>
-  .skills { margin: 0; max-width: var(--measure); }
-  .skills > div { display: grid; grid-template-columns: 190px minmax(0, 1fr); border-top: 1px solid var(--rule); padding-block: 13px; }
-  .skills > div:first-child { border-top: 0; padding-top: 4px; }
-  dt { font-weight: 700; padding-right: 20px; }
-  dd { margin: 0; color: var(--fg-2); }
-  @media (max-width: 640px) {
-    .skills > div { grid-template-columns: minmax(0, 1fr); }
+  .skills-body { margin-top: 21px; }
+  .role-grid {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 12px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
   }
+  .role-grid li {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-lg);
+    padding: 16px 18px;
+    background: var(--bg-2);
+  }
+  h3 { margin: 0; font-size: 18px; line-height: 1.3; }
+  p { margin: 8px 0 13px; color: var(--fg-2); }
+  .role-grid a { margin-top: auto; font-weight: 700; font-size: var(--fs-ui); }
+  .toolkit { margin-top: 20px; padding: 12px 0; border-block: 1px solid var(--rule); }
+  summary { cursor: pointer; font-weight: 700; width: fit-content; }
+  dl { margin: 10px 0 0; }
+  dl > div { display: grid; grid-template-columns: 190px minmax(0,1fr); border-top: 1px solid var(--rule); padding-block: 11px; }
+  dt { font-weight: 700; padding-right: 15px; }
+  dd { margin: 0; color: var(--fg-2); }
+  @media (max-width: 800px) { .role-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+  @media (max-width: 520px) { .role-grid, dl > div { grid-template-columns: 1fr; } }
 </style>

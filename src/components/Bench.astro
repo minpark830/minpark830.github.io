@@ -1,8 +1,7 @@
 ---
-// Figure 1: the live servo. A dark display beside a control panel. The
+// The live servo. A dark display beside a control panel. The
 // controller source on the right is imported from firmware/, the same files
 // the unit tests compile.
-import { Code } from 'astro:components';
 import pidSource from '../../firmware/pid.hpp?raw';
 import loopSource from '../../firmware/control_loop.cpp?raw';
 import { DEFAULT_GAINS, GAIN_RANGE, REQUIREMENTS, evaluate } from '../lib/servo';
@@ -85,18 +84,18 @@ const fmt = (key: keyof typeof GAIN_RANGE) => DEFAULT_GAINS[key].toFixed(GAIN_RA
         <summary><span class="when-closed">Show the controller source</span><span class="when-open">Hide the controller source</span></summary>
         <div class="code">
           <div class="code-head"><span class="file">pid.hpp</span><span>C++17, compiled in CI</span></div>
-          <Code code={pidSource.trimEnd()} lang="cpp" theme="css-variables" />
+          <pre tabindex="0" aria-label="PID implementation source"><code>{pidSource.trimEnd()}</code></pre>
         </div>
         <div class="code">
           <div class="code-head"><span class="file">control_loop.cpp</span><span>on an STM32</span></div>
-          <Code code={loopSource.trimEnd()} lang="cpp" theme="css-variables" />
+          <pre tabindex="0" aria-label="STM32 timer loop source"><code>{loopSource.trimEnd()}</code></pre>
         </div>
       </details>
     </div>
   </div>
   <p class="sr-only" id="scope-status" aria-live="polite"></p>
   <figcaption id="fig1-cap">
-    <b>Figure 1.</b> A motor-driven position servo under discrete PID control at 1&#8239;kHz, simulated live in your browser,
+    <b>PID servo simulation.</b> A motor-driven position servo under discrete PID control at 1&#8239;kHz, simulated live in your browser,
     with a ±1 actuator limit and a load step at 0.6&#8239;s. Move a gain and the response, the requirement checks, and the
     C++ constants update together. <a href="/projects/servo/" data-astro-prefetch>How the simulation works and how it is tested</a>.
   </figcaption>

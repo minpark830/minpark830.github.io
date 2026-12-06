@@ -1,15 +1,22 @@
 ---
 title: PCB design projects
 when: Dec 2026
-order: 13
+order: 1
 placement: card
-roles: [electrical, embedded]
+roles: [electrical, embedded, hardware]
 card:
-  - Two routed KiCad designs for embedded hardware, a dual-channel ADC input filter and a 3.3 V bench regulator.
-  - Inspect top copper and the ground plane, highlight individual nets, and download schematics, Gerbers, and electrical and layout check reports.
-stack: KiCad, analog filtering, linear regulation, PCB layout
+  - Two-layer KiCad prototypes for a dual-channel ADC input filter and a 3.3 V regulator. Both passed schematic, layout, and schematic-to-board checks. Bench validation is pending.
+  - Inspect copper layers and individual nets, vary filter frequency or load current, and download the editable design files.
+stack: KiCad, analog filtering, power regulation, ERC, DRC, Gerbers
+media:
+  kind: image
+  src: /assets/hardware/adc-filter.webp
+  width: 800
+  height: 450
+  alt: Bare ADC filter board in KiCad, with the two input channels routed side by side
+  caption: KiCad render of the routed two-channel ADC filter.
 links:
-  - label: Explore the PCB designs
+  - label: Inspect the boards
     href: https://minwoo-digital-design-lab.minwoopark2016.chatgpt.site/pcb/
     primary: true
 ---

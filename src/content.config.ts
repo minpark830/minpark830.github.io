@@ -16,6 +16,14 @@ const media = z.discriminatedUnion('kind', [
     caption: z.string(),
   }),
   z.object({
+    kind: z.literal('image'),
+    src: z.string().startsWith('/assets/'),
+    alt: z.string(),
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+    caption: z.string(),
+  }),
+  z.object({
     kind: z.literal('video'),
     youtube: z.string().regex(/^[\w-]{11}$/, 'a YouTube video id'),
     title: z.string(),

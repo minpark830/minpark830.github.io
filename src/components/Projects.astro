@@ -2,31 +2,31 @@
 import Section from './Section.astro';
 import ProjectCard from './ProjectCard.astro';
 import { projects } from '../lib/sheets';
-import { roleIds, roleLabels, roleNotes } from '../data/site';
+import { roleIds, roles } from '../data/site';
 
 const all = (await projects()).filter((p) => p.data.placement !== 'unlisted');
 const cards = all.filter((p) => p.data.placement === 'featured' || p.data.placement === 'card');
 const rows = all.filter((p) => p.data.placement === 'row');
 
-// Number drawings and videos in page order. Figure 1 is the servo above.
-let figures = 1;
+// Number drawings and videos in page order.
+let figures = 0;
 let videos = 0;
 const labels = new Map(
-  cards.map((p) => [p.id, p.data.media?.kind === 'video' ? `Video ${++videos}` : `Figure ${++figures}`]),
+  cards.map((p) => [p.id, p.data.media?.kind === 'video' ? `Video ${++videos}` : p.data.media?.kind === 'figure' ? `Figure ${++figures}` : '']),
 );
 const count = (role: string) => all.filter((p) => p.data.roles.some((r) => r === role)).length;
 ---
 
 <Section id="projects" title="Projects">
-  <p class="sec-lede">Selected work in embedded software, controls, machine learning, hardware, and web apps.</p>
+  <p class="sec-lede">Browse the demos, source code, and verification results by role.</p>
 
   <!-- Without JavaScript the filter stays hidden and every project shows. -->
-  <fieldset class="filter no-print" id="role-filter" data-notes={JSON.stringify(roleNotes)} hidden>
+  <fieldset class="filter no-print" id="role-filter" hidden>
     <legend>Show projects for</legend>
     <div class="choices">
       <label><input type="radio" name="for" value="" checked /><span>All roles</span><span class="count">{all.length}</span></label>
       {roleIds.map((r) => (
-        <label><input type="radio" name="for" value={r} /><span>{roleLabels[r]}</span><span class="count">{count(r)}</span></label>
+        <label><input type="radio" name="for" value={r} /><span>{roles[r].label}</span><span class="count">{count(r)}</span></label>
       ))}
     </div>
   </fieldset>
@@ -54,6 +54,7 @@ const count = (role: string) => all.filter((p) => p.data.roles.some((r) => r ===
 </Section>
 
 <style>
+  #projects { padding-top: clamp(46px, 6vw, 70px); }
   .filter { border: 0; padding: 0; margin: 24px 0 0; min-width: 0; }
   legend { padding: 0; font-weight: 700; font-size: var(--fs-ui); margin-bottom: 10px; }
   .choices { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -68,11 +69,11 @@ const count = (role: string) => all.filter((p) => p.data.roles.some((r) => r ===
   label:has(input:checked) { background: var(--fg); border-color: var(--fg); color: var(--bg); }
   label:has(input:checked) .count { color: inherit; opacity: 0.75; }
   label:has(input:focus-visible) { outline: 2px solid var(--sel); outline-offset: 2px; }
-  .role-note { margin: 12px 0 0; min-height: 1.6em; font-size: var(--fs-ui); color: var(--fg-2); max-width: 74ch; }
+  .role-note { margin: 12px 0 0; min-height: 3.2em; font-size: var(--fs-ui); color: var(--fg-2); max-width: 74ch; }
 
   .proj-grid {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 56px; row-gap: 0; margin-top: 36px;
+    column-gap: clamp(24px, 5vw, 56px); row-gap: 0; margin-top: 24px;
   }
   .more { margin-left: calc(var(--rail) + var(--rail-gap)); max-width: var(--measure); }
   .more .sub { margin-top: 8px; }

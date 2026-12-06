@@ -1,13 +1,20 @@
 ---
 title: FPGA and ASIC digital design lab
 when: Dec 2026
-order: 12
+order: 2
 placement: card
-roles: [electrical, embedded, controls]
+roles: [electrical, embedded, controls, hardware]
 card:
-  - Explore five SystemVerilog designs through interactive waveforms, from a fixed-point servo to a routed four-input streaming switch.
-  - Compare tracking error and FPGA resource usage, inspect a stalled handshake, or download the ASIC layouts, testbenches and timing reports.
+  - Five SystemVerilog designs with replayable RTL traces and downloadable testbenches. On the routed four-input ASIC switch, an output register adds 0.393 ns of setup margin at a 400 MHz target and costs one cycle of latency.
+  - Compare FPGA resource usage, inspect stall behavior, and download the layouts and timing reports. Timing comes from implementation tools.
 stack: SystemVerilog, Python, Icarus Verilog, Yosys, nextpnr, OpenROAD
+media:
+  kind: image
+  src: /assets/hardware/asic-switch.webp
+  width: 800
+  height: 450
+  alt: Top-down metal routing of the four-input switch in Nangate45
+  caption: Routed metal layers from the registered switch ASIC study.
 links:
   - label: Explore the digital design lab
     href: https://minwoo-digital-design-lab.minwoopark2016.chatgpt.site/

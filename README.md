@@ -3,7 +3,7 @@
 Minwoo Park's portfolio, live at **https://minpark830.github.io**.
 
 A static site built with [Astro](https://astro.build) and TypeScript. The home
-page opens on a live PID servo you can tune (Figure 1), a second live instrument
+page includes a role-filtered project gallery and a live PID servo you can tune. A second live instrument
 plans jerk-limited moves and shows the vibration they leave in a payload, and
 project write-ups go deeper than the cards. Every change is type-checked, unit-tested, checked in a
 real browser for accessibility and behavior, and held to Lighthouse budgets
@@ -82,7 +82,7 @@ npm run lhci                        # Lighthouse budgets
 - **The resume:** replace `public/assets/Minwoo_Park_Resume.pdf`. The address
   stays the same, so links already sent out keep working.
 - **A shareable filtered view:** `https://minpark830.github.io/?for=controls`
-  (or `embedded`, `electrical`, `software`) opens the projects filtered to that
+  (or `embedded`, `electrical`, `hardware`, `software`, `ml`) opens the projects filtered to that
   kind of role.
 
 ## Deploy

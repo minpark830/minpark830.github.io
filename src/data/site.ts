@@ -3,7 +3,7 @@ export const site = {
   name: 'Minwoo Park',
   givenName: 'Minwoo',
   familyName: 'Park',
-  role: 'Embedded software and controls engineer',
+  role: 'Electrical and software engineer',
   url: 'https://minpark830.github.io/',
   email: 'mwpark@engineering.upenn.edu',
   resume: '/assets/Minwoo_Park_Resume.pdf',
@@ -12,33 +12,54 @@ export const site = {
   repo: 'https://github.com/minpark830/minpark830.github.io',
   ohm: 'https://minpark830.github.io/ohm/',
   description:
-    "Minwoo Park is an embedded software and controls engineer finishing an M.S. in Electrical Engineering at the University of Pennsylvania. Servo control and trajectory planning at Varian; aerial robotics research in Penn's Kumar Lab.",
-  ogTitle: 'Minwoo Park, embedded software and controls engineer',
+    "Minwoo Park's engineering portfolio covers embedded C/C++, electronics, PCB and FPGA/ASIC design, software testing, and applied machine learning. Includes project demos and results from Varian, Stryker, and Penn.",
+  ogTitle: 'Minwoo Park | Electrical and Software Engineering',
   ogDescription:
-    'Servo control and trajectory planning at Varian, aerial robotics research at Penn, and embedded C++ on real hardware. Includes a live PID servo you can tune.',
+    'Explore embedded firmware, routed boards and RTL, production test automation, and machine learning evaluation with interactive demos and engineering results.',
   ogImageAlt:
     'Minwoo Park, embedded software and controls engineer, next to a servo step response that meets its requirements.',
 } as const;
 
-/** Roles the projects can be filtered by, in the order of the filter. */
-export const roleIds = ['embedded', 'controls', 'electrical', 'software'] as const;
+
+/** Project filters and the skills that each role's work demonstrates. */
+export const roleIds = ['electrical', 'hardware', 'embedded', 'software', 'ml', 'controls'] as const;
 export type Role = (typeof roleIds)[number];
 
-export const roleLabels: Record<Role, string> = {
-  embedded: 'Embedded',
-  controls: 'Controls',
-  electrical: 'Electrical',
-  software: 'Software',
-};
+interface RoleProfile {
+  label: string;
+  skills: string;
+  evidence: { label: string; href: string };
+}
 
-/** Where to look for more of each kind of work, shown under the filter. */
-export const roleNotes: Record<Role, string> = {
-  embedded:
-    'Also see Varian and CPSquare under Experience, where the embedded work is servo and motor control in C++ and drone firmware in C on FreeRTOS.',
-  controls:
-    'Most of my controls work is at Varian and the Kumar Lab, under Experience. Figure 1, at the top of this page, is a PID servo you can tune.',
-  electrical:
-    'Also see the two Stryker internships under Experience: a test board designed in Altium, and LabVIEW automation on a manufacturing line.',
-  software:
-    'Also see Varian under Experience, where I write and unit-test planning and control software in C++ and Python.',
+export const roles: Record<Role, RoleProfile> = {
+  electrical: {
+    label: 'Electrical',
+    skills: 'Analog circuits, signal conditioning, power and EMC testing, LabVIEW test automation',
+    evidence: { label: 'Stryker test board', href: '#stryker-spine' },
+  },
+  hardware: {
+    label: 'Hardware',
+    skills: 'Altium and KiCad, schematic capture, PCB layout, BOMs, SystemVerilog RTL, CDC, static timing analysis',
+    evidence: { label: 'FPGA and ASIC design lab', href: '/?for=hardware#project-digital-design-lab' },
+  },
+  embedded: {
+    label: 'Embedded',
+    skills: 'C and C++, FreeRTOS, STM32, interrupts, I²C, SPI, UART, hardware and software testing',
+    evidence: { label: 'Crazyflie firmware and flight tests', href: '/projects/swarm/' },
+  },
+  software: {
+    label: 'Software',
+    skills: 'C++, Python, TypeScript, REST APIs, WebSockets, automated tests, GitHub Actions',
+    evidence: { label: 'C++ and TypeScript motion planner', href: '/projects/motion/' },
+  },
+  ml: {
+    label: 'Machine learning',
+    skills: 'Python, PyTorch, scikit-learn, time-series models, baseline comparisons, held-out evaluation, error analysis',
+    evidence: { label: 'Pump leak evaluation on 526 test cycles', href: '/pump-leakage/' },
+  },
+  controls: {
+    label: 'Controls',
+    skills: 'PID and feedforward, trajectory planning, state estimation, convex optimization, MATLAB and Simulink',
+    evidence: { label: 'Servo algorithms at Varian', href: '#varian' },
+  },
 };

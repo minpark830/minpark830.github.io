@@ -22,19 +22,14 @@ export const results: Result[] = [
     where: { label: 'Stryker Interventional Spine', href: '#stryker-spine' },
   },
   {
-    amount: 'Up to 20% less',
-    what: 'camera-head manufacturing time, with LabVIEW automation',
-    where: { label: 'Stryker Endoscopy', href: '#stryker-endoscopy' },
+    amount: '102 of 102',
+    what: 'weak leaks caught by a CNN, with 1 false alarm on 322 healthy cycles',
+    where: { label: 'Held-out pump evaluation', href: '/pump-leakage/' },
   },
   {
     amount: '3 drones',
-    what: 'flown in triangle and line formations',
-    where: { label: 'Cal Poly senior project', href: '/projects/swarm/' },
-  },
-  {
-    amount: '75 problems',
-    what: 'in a six-stage EE interview study path, live',
-    where: { label: 'Ohm', href: 'https://minpark830.github.io/ohm/' },
+    what: 'flight-tested in triangle and line formations',
+    where: { label: 'Crazyflie swarm', href: '/projects/swarm/' },
   },
 ];
 
@@ -57,7 +52,7 @@ export const skills: { group: string; items: string }[] = [
   },
   {
     group: 'Hardware',
-    items: 'Altium, Eagle, LTspice and SPICE, PCB design and assembly, power electronics, digital signal processing (DSP), Fusion 360, EMC and IEC 60601 compliance testing',
+    items: 'Altium, KiCad, Eagle, LTspice and SPICE, PCB design and assembly, power electronics, digital signal processing (DSP), Fusion 360, EMC and IEC 60601 compliance testing',
   },
   {
     group: 'Lab and test',
@@ -68,7 +63,8 @@ export const skills: { group: string; items: string }[] = [
     items: 'Git and GitHub, GitHub Actions CI/CD, Docker, Make, Linux, unit testing, Cypress end-to-end tests, ESLint, Prettier, Agile',
   },
   { group: 'Web', items: 'React, Vite, HTML and CSS, FastAPI, REST APIs, WebSockets' },
-  { group: 'Data and cloud', items: 'Machine learning, AWS, Microsoft Azure, Firebase, Power Automate' },
+  { group: 'Machine learning', items: 'PyTorch, scikit-learn, NumPy, multivariate time series, OpenCV, model evaluation and error analysis' },
+  { group: 'Data and cloud', items: 'AWS, Microsoft Azure, Firebase, Power Automate' },
 ];
 
 export interface School {

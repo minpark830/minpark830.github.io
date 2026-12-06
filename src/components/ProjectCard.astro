@@ -21,6 +21,12 @@ const transitionName = sheet ? `media-${entry.id}` : undefined;
   {d.media?.kind === 'figure' && (
     <Figure figure={d.media.figure} label={label} caption={d.media.caption} captionId={`cap-${entry.id}`} transitionName={transitionName} />
   )}
+  {d.media?.kind === 'image' && (
+    <figure class="preview">
+      <img src={d.media.src} width={d.media.width} height={d.media.height} alt={d.media.alt} loading="lazy" decoding="async" />
+      <figcaption>{d.media.caption}</figcaption>
+    </figure>
+  )}
   {d.media?.kind === 'video' && (
     <Video youtube={d.media.youtube} title={d.media.title} label={label} caption={d.media.caption} poster={d.media.poster} transitionName={transitionName} />
   )}
@@ -52,6 +58,10 @@ const transitionName = sheet ? `media-${entry.id}` : undefined;
   /* Line up drawing, heading, and text across each row of cards. */
   @supports (grid-template-rows: subgrid) {
     .proj { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
+  }
+  .preview img {
+    display: block; width: 100%; height: auto;
+    border: 1px solid var(--rule); border-radius: var(--radius-lg);
   }
   .proj-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 16px; margin-top: 20px; }
   h3 { font-size: var(--fs-h3); line-height: 1.3; margin: 0; letter-spacing: -0.012em; }

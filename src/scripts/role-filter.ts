@@ -1,7 +1,6 @@
 /**
- * The project filter. Choosing a role hides projects that don't involve it,
- * notes where else on the page that kind of work appears, and keeps the
- * choice in the address (?for=controls) so a link can open the page filtered.
+ * Choosing a role hides unrelated projects and records the selection in
+ * the address (?for=controls) so a link can open the page filtered.
  */
 export function mountRoleFilter(): void {
   const filter = document.getElementById('role-filter');
@@ -9,7 +8,6 @@ export function mountRoleFilter(): void {
   if (!(filter instanceof HTMLFieldSetElement) || !noteEl) return;
   const note: HTMLElement = noteEl;
 
-  const notes = JSON.parse(filter.dataset['notes'] ?? '{}') as Record<string, string>;
   const radios = [...filter.querySelectorAll<HTMLInputElement>('input[name="for"]')];
   const items = [...document.querySelectorAll<HTMLElement>('#projects [data-roles]')];
   const more = document.getElementById('more-projects');
@@ -28,7 +26,7 @@ export function mountRoleFilter(): void {
     const rows = items.filter((i) => i.tagName === 'LI' && !i.hidden).length;
     const total = shown + rows;
     note.textContent = role
-      ? `Showing ${total} ${total === 1 ? 'project' : 'projects'} for ${labelOf(role).toLowerCase()} roles. ${notes[role] ?? ''}`
+      ? `Showing ${total} ${total === 1 ? 'project' : 'projects'} for ${labelOf(role).toLowerCase()} roles.`
       : announce
         ? 'Showing all projects.'
         : '';
