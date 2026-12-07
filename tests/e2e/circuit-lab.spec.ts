@@ -18,5 +18,29 @@ test('hardware cards link to both interactive circuit studies', async ({ page })
   await expect(page.locator('#line-gamma')).toHaveText('1.00');
   await page.getByRole('slider', { name: 'Cable length' }).press('End');
   await expect(page.locator('#line-delay')).toHaveText('150 ns');
-  await expect(page.getByRole('link', { name: 'Download design package' })).toHaveCount(2);
+  await expect(page.getByRole('link', { name: 'Download design package' })).toHaveCount(4);
+});
+
+
+test('new PCB cards link to independent assembly and exploded views', async ({ page }) => {
+  await page.goto('/?for=hardware#projects');
+  await expect(page.locator('#project-adc-input-filter')).toBeVisible();
+  await expect(page.locator('#project-i2c-level-shifter')).toBeVisible();
+  await page.getByRole('link', { name: 'Explore the ADC filter' }).click();
+  await expect(page).toHaveURL(/#adc-input-filter$/);
+
+  const adc = page.getByRole('group', { name: 'Two-pole ADC input filter render view' });
+  const i2c = page.getByRole('group', { name: 'Bidirectional I²C level shifter render view' });
+  await expect(adc.getByRole('radio', { name: 'Assembly' })).toBeChecked();
+  await adc.getByRole('radio', { name: 'Exploded' }).check();
+  const exploded = adc.getByRole('img', { name: /Exploded ADC filter PCB/ });
+  await expect(exploded).toBeVisible();
+  await expect.poll(() => exploded.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(i2c.getByRole('radio', { name: 'Assembly' })).toBeChecked();
+
+  await page.getByRole('navigation', { name: 'Circuit projects' }).getByRole('link', { name: 'Bidirectional I²C level shifter' }).click();
+  await expect(page).toHaveURL(/#i2c-level-shifter$/);
+  await i2c.getByRole('radio', { name: 'Exploded' }).check();
+  await expect(i2c.getByRole('img', { name: /Exploded I²C level shifter/ })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Pull-up rise-time estimate' })).toContainText('398 ns');
 });

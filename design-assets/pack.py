@@ -30,10 +30,16 @@ def card(image, name):
     background.alpha_composite(image, ((width-image.width)//2,(height-image.height)//2))
     save(background.convert("RGB"), name)
 
-assembly=render("assembly")
-save(assembly,"pcb-assembly")
-save(assembly.resize((520,415),Image.Resampling.LANCZOS),"pcb-assembly-small",77)
-save(render("exploded"),"pcb-exploded")
-card(assembly,"current-monitor")
-card(render("rs485"),"rs485-interface")
-card(render("warehouse"),"warehouse-detour")
+if not sys.argv[2:]:
+    assembly=render("assembly")
+    save(assembly,"pcb-assembly")
+    save(assembly.resize((520,415),Image.Resampling.LANCZOS),"pcb-assembly-small",77)
+    save(render("exploded"),"pcb-exploded")
+    card(assembly,"current-monitor")
+    card(render("rs485"),"rs485-interface")
+    card(render("warehouse"),"warehouse-detour")
+
+for name in sys.argv[2:] or ("adc-input-filter", "i2c-level-shifter"):
+    card(render(name),name)
+    exploded = name + "-exploded"
+    card(render(exploded),exploded)

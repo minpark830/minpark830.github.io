@@ -8,7 +8,7 @@ Regenerate from the repository root with KiCad and its system Python bindings, N
 render_work=$(mktemp -d)
 /usr/bin/python3 design-assets/export_boards.py "$render_work"
 node robotics/export.ts > "$render_work/warehouse.json"
-for view in assembly exploded rs485 warehouse; do
+for view in assembly exploded rs485 warehouse adc-input-filter adc-input-filter-exploded i2c-level-shifter i2c-level-shifter-exploded; do
   blender -b --python-exit-code 1 --python design-assets/render.py -- "$render_work" "$view" || exit 1
 done
 python design-assets/pack.py "$render_work"

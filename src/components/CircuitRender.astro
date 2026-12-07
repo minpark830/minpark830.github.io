@@ -1,0 +1,51 @@
+---
+interface Props {
+  id: string;
+  title: string;
+  alt: string;
+  exploded: string;
+  caption: string;
+}
+
+const { id, title, alt, exploded, caption } = Astro.props;
+const src = `/assets/showcase/${id}`;
+---
+
+<fieldset class="board-view">
+  <legend class="sr-only">{title} render view</legend>
+  <div class="board-choices">
+    <label><input type="radio" name={`${id}-view`} value="assembly" checked /><span>Assembly</span></label>
+    <label><input type="radio" name={`${id}-view`} value="exploded" /><span>Exploded</span></label>
+  </div>
+  <figure>
+    <div class="board-stage">
+      <img class="assembly" src={`${src}.webp`} width="800" height="450" loading="lazy" decoding="async" alt={alt} />
+      <img class="exploded" src={`${src}-exploded.webp`} width="800" height="450" loading="lazy" decoding="async" alt={exploded} />
+    </div>
+    <figcaption>{caption}</figcaption>
+  </figure>
+</fieldset>
+
+<style>
+  .board-view { border: 0; margin: 0; min-width: 0; padding: 0; }
+  .board-choices { display: flex; gap: 5px; margin-bottom: 7px; }
+  .board-choices label { position: relative; cursor: pointer; }
+  .board-choices input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .board-choices span {
+    display: block; padding: 6px 12px;
+    color: var(--fg); background: var(--bg-2); border: 1px solid var(--rule);
+    border-radius: 7px; font-size: .84rem; font-weight: 700;
+  }
+  .board-choices label:has(:checked) span { background: var(--fg); color: var(--bg); }
+  .board-choices label:has(:focus-visible) span { outline: 2px solid var(--sel); outline-offset: 2px; }
+  .board-stage { aspect-ratio: 800 / 450; overflow: hidden; border-radius: var(--radius-lg); background: #10232e; }
+  .board-stage .exploded, .board-view:has(input[value="exploded"]:checked) .assembly { display: none; }
+  .board-view:has(input[value="exploded"]:checked) .exploded { display: block; }
+  @media (prefers-reduced-motion: no-preference) {
+    .board-stage img { animation: board-enter .35s ease-out both; }
+    @keyframes board-enter {
+      from { opacity: .55; transform: translateY(4px) scale(.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  }
+</style>

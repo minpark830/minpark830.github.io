@@ -1,0 +1,876 @@
+(kicad_sch (version 20250114) (generator "eeschema") (uuid "2439cde6-2c4a-5524-81a9-dec00044d68e") (paper "A5")
+(title_block (title "Bidirectional I2C level shifter") (rev "A"))
+(lib_symbols (symbol "Connector_Generic:Conn_01x04"
+		(pin_names
+			(offset 1.016)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "J"
+			(at 0 5.08 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "Conn_01x04"
+			(at 0 -7.62 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic connector, single row, 01x04, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "connector"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "Connector*:*_1x??_*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "Conn_01x04_1_1"
+			(rectangle
+				(start -1.27 3.81)
+				(end 1.27 -6.35)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+			(rectangle
+				(start -1.27 2.667)
+				(end 0 2.413)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 0.127)
+				(end 0 -0.127)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 -2.413)
+				(end 0 -2.667)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(rectangle
+				(start -1.27 -4.953)
+				(end 0 -5.207)
+				(stroke
+					(width 0.1524)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(pin passive line
+				(at -5.08 2.54 0)
+				(length 3.81)
+				(name "Pin_1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 0 0)
+				(length 3.81)
+				(name "Pin_2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -2.54 0)
+				(length 3.81)
+				(name "Pin_3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at -5.08 -5.08 0)
+				(length 3.81)
+				(name "Pin_4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "4"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	) (symbol "Transistor_FET:Q_NMOS_GSD"
+		(pin_names
+			(offset 0)
+			(hide yes)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "Q"
+			(at 5.08 1.905 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "Q_NMOS_GSD"
+			(at 5.08 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" ""
+			(at 5.08 2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "N-MOSFET transistor, gate/source/drain"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "transistor NMOS N-MOS N-MOSFET"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "Q_NMOS_GSD_0_1"
+			(polyline
+				(pts
+					(xy 0.254 1.905) (xy 0.254 -1.905)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0.254 0) (xy -2.54 0)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0.762 2.286) (xy 0.762 1.27)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0.762 0.508) (xy 0.762 -0.508)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0.762 -1.27) (xy 0.762 -2.286)
+				)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 0.762 -1.778) (xy 3.302 -1.778) (xy 3.302 1.778) (xy 0.762 1.778)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 1.016 0) (xy 2.032 0.381) (xy 2.032 -0.381) (xy 1.016 0)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(circle
+				(center 1.651 0)
+				(radius 2.794)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 2.54 2.54) (xy 2.54 1.778)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(circle
+				(center 2.54 1.778)
+				(radius 0.254)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(circle
+				(center 2.54 -1.778)
+				(radius 0.254)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type outline)
+				)
+			)
+			(polyline
+				(pts
+					(xy 2.54 -2.54) (xy 2.54 0) (xy 0.762 0)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 2.921 0.381) (xy 3.683 0.381)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy 3.302 0.381) (xy 2.921 -0.254) (xy 3.683 -0.254) (xy 3.302 0.381)
+				)
+				(stroke
+					(width 0)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "Q_NMOS_GSD_1_1"
+			(pin input line
+				(at -5.08 0 0)
+				(length 2.54)
+				(name "G"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 2.54 -5.08 90)
+				(length 2.54)
+				(name "S"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 2.54 5.08 270)
+				(length 2.54)
+				(name "D"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	) (symbol "Device:R"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 0)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "R"
+			(at 2.032 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "R"
+			(at 0 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at -1.778 0 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "R res resistor"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "R_*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "R_0_1"
+			(rectangle
+				(start -1.016 -2.54)
+				(end 1.016 2.54)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "R_1_1"
+			(pin passive line
+				(at 0 3.81 270)
+				(length 1.27)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -3.81 90)
+				(length 1.27)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	) (symbol "Device:C"
+		(pin_numbers
+			(hide yes)
+		)
+		(pin_names
+			(offset 0.254)
+		)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(duplicate_pin_numbers_are_jumpers no)
+		(property "Reference" "C"
+			(at 0.635 2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "C"
+			(at 0.635 -2.54 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" ""
+			(at 0.9652 -3.81 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_keywords" "cap capacitor"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "ki_fp_filters" "C_*"
+			(at 0 0 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(symbol "C_0_1"
+			(polyline
+				(pts
+					(xy -2.032 0.762) (xy 2.032 0.762)
+				)
+				(stroke
+					(width 0.508)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+			(polyline
+				(pts
+					(xy -2.032 -0.762) (xy 2.032 -0.762)
+				)
+				(stroke
+					(width 0.508)
+					(type default)
+				)
+				(fill
+					(type none)
+				)
+			)
+		)
+		(symbol "C_1_1"
+			(pin passive line
+				(at 0 3.81 270)
+				(length 2.794)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 0 -3.81 90)
+				(length 2.794)
+				(name ""
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.27 1.27)
+						)
+					)
+				)
+			)
+		)
+		(embedded_fonts no)
+	))
+(text "Bidirectional I2C level shifter" (at 16 18 0) (effects (font (size 1.5 1.5)) (justify left)) (uuid "e6e5bbe0-4b17-5ec9-83d6-201b10a0475a"))
+(text "3.3 V and 5 V buses, common ground, open-drain signaling." (at 16 24 0) (effects (font (size 1.5 1.5)) (justify left)) (uuid "0afcbbec-517b-54b8-b76e-7b37e9f26c80"))
+(symbol (lib_id "Connector_Generic:Conn_01x04") (at 43.18 43.18 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "048546a1-8640-5eeb-a136-e160de40005e") (property "Reference" "J1" (at 43.18 36.83 0) (effects (font (size 1.12 1.12)))) (property "Value" "3V3 SIDE" (at 43.18 52.08 0) (effects (font (size 1.12 1.12)))) (property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical" (at 43.18 43.18 0) (effects (font (size 1.12 1.12)) (hide yes))) (property "Datasheet" "" (at 43.18 43.18 0) (effects (font (size 1.12 1.12)) (hide yes))) (pin "1" (uuid "54419155-e3ca-508a-bf8f-b2aeb673d4ca")) (pin "2" (uuid "a2ac8e40-cd73-59dc-8d0c-80a26ebd4d06")) (pin "3" (uuid "0afdf783-a383-523e-a114-21869f8f2a71")) (pin "4" (uuid "6f19c030-4125-5ea5-a209-db644c8c777e")) (instances (project "i2c-level-shifter" (path "/2439cde6-2c4a-5524-81a9-dec00044d68e" (reference "J1") (unit 1)))))
+(wire (pts (xy 38.1 40.64) (xy 31.75 40.64)) (stroke (width 0) (type default)) (uuid "c89c4c6e-ce9f-5158-b7cd-520925a3aba6"))
+(label "3V3" (at 31.75 40.64 180) (effects (font (size 1.0 1.0)) (justify right bottom)) (uuid "dc98d653-6b2b-55ad-a37a-de11b71c884d"))
+(wire (pts (xy 38.1 43.18) (xy 31.75 43.18)) (stroke (width 0) (type default)) (uuid "3ac83a41-6f96-5e25-b731-e36b35fb80d4"))
+(label "SDA_L" (at 31.75 43.18 180) (effects (font (size 1.0 1.0)) (justify right bottom)) (uuid "fabf707f-ceae-5e52-9148-0811eddbc69d"))
+(wire (pts (xy 38.1 45.72) (xy 31.75 45.72)) (stroke (width 0) (type default)) (uuid "1e89518c-3262-585c-9672-9f704ea1f19f"))
+(label "SCL_L" (at 31.75 45.72 180) (effects (font (size 1.0 1.0)) (justify right bottom)) (uuid "ab19e13e-62e6-5f4e-b932-835eba2ff44f"))
+(wire (pts (xy 38.1 48.26) (xy 31.75 48.26)) (stroke (width 0) (type default)) (uuid "ff99a98a-da3f-5b59-a228-fe5b041c8862"))
+(label "GND" (at 31.75 48.26 180) (effects (font (size 1.0 1.0)) (justify right bottom)) (uuid "da84399c-bab7-598b-8baa-b1a734bffc75"))
+(symbol (lib_id "Connector_Generic:Conn_01x04") (at 176.53 43.18 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "644274fe-bbab-5b77-b6ee-8e5617ca35e3") (property "Reference" "J2" (at 176.53 36.83 0) (effects (font (size 1.12 1.12)))) (property "Value" "5V SIDE" (at 176.53 52.08 0) (effects (font (size 1.12 1.12)))) (property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical" (at 176.53 43.18 0) (effects (font (size 1.12 1.12)) (hide yes))) (property "Datasheet" "" (at 176.53 43.18 0) (effects (font (size 1.12 1.12)) (hide yes))) (pin "1" (uuid "1df30656-31ce-5cda-a988-ff1ff74e6263")) (pin "2" (uuid "f2e03372-21c4-5676-9a09-1a10dd1887f9")) (pin "3" (uuid "c6691762-ec0e-5851-b010-3a75328ab576")) (pin "4" (uuid "f9567fdb-cb7e-50f4-a9e5-08ff0553cbe4")) (instances (project "i2c-level-shifter" (path "/2439cde6-2c4a-5524-81a9-dec00044d68e" (reference "J2") (unit 1)))))
+(wire (pts (xy 171.45 40.64) (xy 165.1 40.64)) (stroke (width 0) (type default)) (uuid "6070e27d-d4b5-5901-a76b-44182bd2a5cf"))
+(label "5V" (at 165.1 40.64 180) (effects (font (size 1.0 1.0)) (justify right bottom)) (uuid "bc2e1777-1f91-5ad8-8756-90380928e8ea"))
+(wire (pts (xy 171.45 43.18) (xy 165.1 43.18)) (stroke (width 0) (type default)) (uuid "111e1bc0-9aff-5ceb-a7ae-9d9a2f307b40"))
+(label "SDA_H" (at 165.1 43.18 180) (effects (font (size 1.0 1.0)) (justify right bottom)) (uuid "1a46dd81-e4c4-518b-bee1-e398a76425ff"))
+(wire (pts (xy 171.45 45.72) (xy 165.1 45.72)) (stroke (width 0) (type default)) (uuid "e4884606-c8db-5e67-aa38-e2b8df9c2870"))
+(label "SCL_H" (at 165.1 45.72 180) (effects (font (size 1.0 1.0)) (justify right bottom)) (uuid "9d8d1fc3-2e08-5c90-98a3-b57ee54a3310"))
+(wire (pts (xy 171.45 48.26) (xy 165.1 48.26)) (stroke (width 0) (type default)) (uuid "98a15496-1713-52aa-a1e4-ff966462eb91"))
+(label "GND" (at 165.1 48.26 180) (effects (font (size 1.0 1.0)) (justify right bottom)) (uuid "97d729e0-2b2b-5008-85c5-07df69b9096a"))
+(symbol (lib_id "Transistor_FET:Q_NMOS_GSD") (at 71.12 55.88 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "d2a26f64-9d00-5eba-a77b-6eb5c08fe167") (property "Reference" "Q1" (at 75.12 54.61 0) (effects (font (size 1.12 1.12)))) (property "Value" "BSS138" (at 75.12 57.15 0) (effects (font (size 1.12 1.12)))) (property "Footprint" "Package_TO_SOT_SMD:SOT-23" (at 71.12 55.88 0) (effects (font (size 1.12 1.12)) (hide yes))) (property "Datasheet" "" (at 71.12 55.88 0) (effects (font (size 1.12 1.12)) (hide yes))) (pin "1" (uuid "3987c45c-25b3-5467-9683-124df1dc252f")) (pin "2" (uuid "14b55a4a-2fbe-55f8-b88e-4bc14b0aa618")) (pin "3" (uuid "ddd26af6-b93e-5e16-af67-30c1555c4ebc")) (instances (project "i2c-level-shifter" (path "/2439cde6-2c4a-5524-81a9-dec00044d68e" (reference "Q1") (unit 1)))))
+(wire (pts (xy 66.04 55.88) (xy 59.69 55.88)) (stroke (width 0) (type default)) (uuid "50c56664-987e-5930-9d9e-f3c7523f46fc"))
+(label "3V3" (at 59.69 55.88 180) (effects (font (size 1.0 1.0)) (justify right bottom)) (uuid "d0159e61-6e18-546a-898f-e455a0b279eb"))
+(wire (pts (xy 73.66 60.96) (xy 73.66 64.77)) (stroke (width 0) (type default)) (uuid "6cfc1e1f-8553-5d77-b331-6bbce6502b7c"))
+(label "SDA_L" (at 73.66 64.77 0) (effects (font (size 1.0 1.0)) (justify left bottom)) (uuid "513642ec-6ace-506e-a2b9-0cec54736726"))
+(wire (pts (xy 73.66 50.8) (xy 73.66 46.99)) (stroke (width 0) (type default)) (uuid "6fc89bf9-4756-5ac3-b14e-b495ce455ba1"))
+(label "SDA_H" (at 73.66 46.99 0) (effects (font (size 1.0 1.0)) (justify left bottom)) (uuid "0dfc77d2-957d-5645-8f3f-345308049fa7"))
+(symbol (lib_id "Device:R") (at 57.15 82.55 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "b7fc09d8-0cdc-5a7e-9080-1de58eaa9a7c") (property "Reference" "R1" (at 61.15 81.28 0) (effects (font (size 1.12 1.12)))) (property "Value" "4.7k" (at 61.15 83.82 0) (effects (font (size 1.12 1.12)))) (property "Footprint" "Resistor_SMD:R_0805_2012Metric" (at 57.15 82.55 0) (effects (font (size 1.12 1.12)) (hide yes))) (property "Datasheet" "" (at 57.15 82.55 0) (effects (font (size 1.12 1.12)) (hide yes))) (pin "1" (uuid "dc4d9aae-8aa2-5e4f-a38e-2583f86ba5a8")) (pin "2" (uuid "4732358c-e0c8-53ec-ab0e-2331020e126a")) (instances (project "i2c-level-shifter" (path "/2439cde6-2c4a-5524-81a9-dec00044d68e" (reference "R1") (unit 1)))))
+(wire (pts (xy 57.15 78.74) (xy 57.15 74.93)) (stroke (width 0) (type default)) (uuid "2da9118b-ac6c-5704-b08c-9c08337d460b"))
+(label "3V3" (at 57.15 74.93 0) (effects (font (size 1.0 1.0)) (justify left bottom)) (uuid "78ab91cf-f595-58ad-a1d6-360ad2389950"))
+(wire (pts (xy 57.15 86.36) (xy 57.15 90.17)) (stroke (width 0) (type default)) (uuid "bc9101e2-88ae-59e4-b702-58ab1917190e"))
+(label "SDA_L" (at 57.15 90.17 0) (effects (font (size 1.0 1.0)) (justify left bottom)) (uuid "5b12820b-f9e0-56fc-b7a7-6c72e1d60d6e"))
+(symbol (lib_id "Device:R") (at 82.55 82.55 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "dd5ad214-f60e-5bd5-8d8b-6bdad38409ea") (property "Reference" "R3" (at 86.55 81.28 0) (effects (font (size 1.12 1.12)))) (property "Value" "4.7k" (at 86.55 83.82 0) (effects (font (size 1.12 1.12)))) (property "Footprint" "Resistor_SMD:R_0805_2012Metric" (at 82.55 82.55 0) (effects (font (size 1.12 1.12)) (hide yes))) (property "Datasheet" "" (at 82.55 82.55 0) (effects (font (size 1.12 1.12)) (hide yes))) (pin "1" (uuid "d81ae95e-83bd-5523-8844-348000714587")) (pin "2" (uuid "f0dd440f-c080-5267-beb1-5c949fc198d6")) (instances (project "i2c-level-shifter" (path "/2439cde6-2c4a-5524-81a9-dec00044d68e" (reference "R3") (unit 1)))))
+(wire (pts (xy 82.55 78.74) (xy 82.55 74.93)) (stroke (width 0) (type default)) (uuid "0720a183-143f-5c1b-8838-057f6a7b0b0f"))
+(label "SDA_H" (at 82.55 74.93 0) (effects (font (size 1.0 1.0)) (justify left bottom)) (uuid "5935bff1-fcca-5f90-9cb2-55fbcca4da07"))
+(wire (pts (xy 82.55 86.36) (xy 82.55 90.17)) (stroke (width 0) (type default)) (uuid "56b7fa06-5bf4-5c46-87d6-b656459fa6cc"))
+(label "5V" (at 82.55 90.17 0) (effects (font (size 1.0 1.0)) (justify left bottom)) (uuid "726889b2-e59c-5d42-bc77-a77d7fa9f337"))
+(symbol (lib_id "Transistor_FET:Q_NMOS_GSD") (at 128.27 55.88 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "850e8063-0a5b-5045-a120-ad3d03d40245") (property "Reference" "Q2" (at 132.27 54.61 0) (effects (font (size 1.12 1.12)))) (property "Value" "BSS138" (at 132.27 57.15 0) (effects (font (size 1.12 1.12)))) (property "Footprint" "Package_TO_SOT_SMD:SOT-23" (at 128.27 55.88 0) (effects (font (size 1.12 1.12)) (hide yes))) (property "Datasheet" "" (at 128.27 55.88 0) (effects (font (size 1.12 1.12)) (hide yes))) (pin "1" (uuid "30ef28b6-2c38-5a6e-93de-97b810329ccc")) (pin "2" (uuid "82ff9035-b7f4-50bc-9861-1f293de66d55")) (pin "3" (uuid "b3ca37ca-1de2-5afd-b128-5473e3f1889b")) (instances (project "i2c-level-shifter" (path "/2439cde6-2c4a-5524-81a9-dec00044d68e" (reference "Q2") (unit 1)))))
+(wire (pts (xy 123.19 55.88) (xy 116.84 55.88)) (stroke (width 0) (type default)) (uuid "9ad8e811-e016-5a70-a97d-d4f1f472cf22"))
+(label "3V3" (at 116.84 55.88 180) (effects (font (size 1.0 1.0)) (justify right bottom)) (uuid "8165a160-3b99-5351-bf1b-7709dac5e95e"))
+(wire (pts (xy 130.81 60.96) (xy 130.81 64.77)) (stroke (width 0) (type default)) (uuid "b4a68f45-7720-5054-89f8-5f2ee7d8dbfa"))
+(label "SCL_L" (at 130.81 64.77 0) (effects (font (size 1.0 1.0)) (justify left bottom)) (uuid "e1484550-bbe5-58a0-8170-a810d7046ef0"))
+(wire (pts (xy 130.81 50.8) (xy 130.81 46.99)) (stroke (width 0) (type default)) (uuid "f5a20910-d7f0-575e-89f6-9c64d1cfbfbf"))
+(label "SCL_H" (at 130.81 46.99 0) (effects (font (size 1.0 1.0)) (justify left bottom)) (uuid "6aab3b8d-9a41-5162-9afb-5cf1f2ae3d6f"))
+(symbol (lib_id "Device:R") (at 114.3 82.55 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "66e35f09-91ca-5c3a-b360-0670b71ea327") (property "Reference" "R2" (at 118.3 81.28 0) (effects (font (size 1.12 1.12)))) (property "Value" "4.7k" (at 118.3 83.82 0) (effects (font (size 1.12 1.12)))) (property "Footprint" "Resistor_SMD:R_0805_2012Metric" (at 114.3 82.55 0) (effects (font (size 1.12 1.12)) (hide yes))) (property "Datasheet" "" (at 114.3 82.55 0) (effects (font (size 1.12 1.12)) (hide yes))) (pin "1" (uuid "2a2b3607-14d0-504e-8773-86aeebac7616")) (pin "2" (uuid "27f0d75c-fa58-5b01-a652-3468c03cdcd6")) (instances (project "i2c-level-shifter" (path "/2439cde6-2c4a-5524-81a9-dec00044d68e" (reference "R2") (unit 1)))))
+(wire (pts (xy 114.3 78.74) (xy 114.3 74.93)) (stroke (width 0) (type default)) (uuid "5f79b9d0-b9f2-56b4-944c-57cab2ff5c34"))
+(label "3V3" (at 114.3 74.93 0) (effects (font (size 1.0 1.0)) (justify left bottom)) (uuid "f128b9a6-ca3b-5373-801e-d7e1f1bb58a2"))
+(wire (pts (xy 114.3 86.36) (xy 114.3 90.17)) (stroke (width 0) (type default)) (uuid "022a58dc-fa4b-5712-bb25-ac12567175d8"))
+(label "SCL_L" (at 114.3 90.17 0) (effects (font (size 1.0 1.0)) (justify left bottom)) (uuid "a2af9d7f-c7a1-5650-905b-86c75dc217d3"))
+(symbol (lib_id "Device:R") (at 139.7 82.55 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "438b90ae-9687-59fc-ac1b-45e54da85437") (property "Reference" "R4" (at 143.7 81.28 0) (effects (font (size 1.12 1.12)))) (property "Value" "4.7k" (at 143.7 83.82 0) (effects (font (size 1.12 1.12)))) (property "Footprint" "Resistor_SMD:R_0805_2012Metric" (at 139.7 82.55 0) (effects (font (size 1.12 1.12)) (hide yes))) (property "Datasheet" "" (at 139.7 82.55 0) (effects (font (size 1.12 1.12)) (hide yes))) (pin "1" (uuid "b1eab06b-4591-553e-891a-c1c78b1dfc26")) (pin "2" (uuid "f8a2b776-f866-5bc1-8680-704984263e38")) (instances (project "i2c-level-shifter" (path "/2439cde6-2c4a-5524-81a9-dec00044d68e" (reference "R4") (unit 1)))))
+(wire (pts (xy 139.7 78.74) (xy 139.7 74.93)) (stroke (width 0) (type default)) (uuid "62e85ffd-aafc-5997-93f2-c0e16b490668"))
+(label "SCL_H" (at 139.7 74.93 0) (effects (font (size 1.0 1.0)) (justify left bottom)) (uuid "289aa745-99a2-5634-80a5-027567b5702e"))
+(wire (pts (xy 139.7 86.36) (xy 139.7 90.17)) (stroke (width 0) (type default)) (uuid "063a8b03-218f-5a9c-98a5-eda38376ea5b"))
+(label "5V" (at 139.7 90.17 0) (effects (font (size 1.0 1.0)) (justify left bottom)) (uuid "7c6f6753-52d7-5f56-acfa-0e3a32c7b069"))
+(symbol (lib_id "Device:C") (at 55.88 111.76 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "7de45b38-ae73-518a-a788-7183c417b14e") (property "Reference" "C1" (at 59.88 110.49 0) (effects (font (size 1.12 1.12)))) (property "Value" "100nF" (at 59.88 113.03 0) (effects (font (size 1.12 1.12)))) (property "Footprint" "Capacitor_SMD:C_0805_2012Metric" (at 55.88 111.76 0) (effects (font (size 1.12 1.12)) (hide yes))) (property "Datasheet" "" (at 55.88 111.76 0) (effects (font (size 1.12 1.12)) (hide yes))) (pin "1" (uuid "0a9d5948-5ff9-598e-acd0-784b651f43da")) (pin "2" (uuid "bb7ebe41-6636-5abb-81f6-7143b7313f31")) (instances (project "i2c-level-shifter" (path "/2439cde6-2c4a-5524-81a9-dec00044d68e" (reference "C1") (unit 1)))))
+(wire (pts (xy 55.88 107.95) (xy 55.88 104.14)) (stroke (width 0) (type default)) (uuid "c36c2d73-2aaa-52f9-bc8e-3ca6039ddabc"))
+(label "3V3" (at 55.88 104.14 0) (effects (font (size 1.0 1.0)) (justify left bottom)) (uuid "976b5b2d-d580-5a32-9d97-12a0d27757e3"))
+(wire (pts (xy 55.88 115.57) (xy 55.88 119.38)) (stroke (width 0) (type default)) (uuid "845b51f7-5980-5aaa-bbec-83e841b49951"))
+(label "GND" (at 55.88 119.38 0) (effects (font (size 1.0 1.0)) (justify left bottom)) (uuid "d00194a5-407a-59bd-b294-a93fbdb5803b"))
+(symbol (lib_id "Device:C") (at 142.24 111.76 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "1055b8df-2572-5fff-a3c8-53ea6f6a0f89") (property "Reference" "C2" (at 146.24 110.49 0) (effects (font (size 1.12 1.12)))) (property "Value" "100nF" (at 146.24 113.03 0) (effects (font (size 1.12 1.12)))) (property "Footprint" "Capacitor_SMD:C_0805_2012Metric" (at 142.24 111.76 0) (effects (font (size 1.12 1.12)) (hide yes))) (property "Datasheet" "" (at 142.24 111.76 0) (effects (font (size 1.12 1.12)) (hide yes))) (pin "1" (uuid "17f23cbd-7d4d-58c7-ae18-141785785df5")) (pin "2" (uuid "09f22625-fa48-58b4-9f2f-86327e3b2351")) (instances (project "i2c-level-shifter" (path "/2439cde6-2c4a-5524-81a9-dec00044d68e" (reference "C2") (unit 1)))))
+(wire (pts (xy 142.24 107.95) (xy 142.24 104.14)) (stroke (width 0) (type default)) (uuid "27e6cc49-b1be-5524-9442-a47a36b27a95"))
+(label "GND" (at 142.24 104.14 0) (effects (font (size 1.0 1.0)) (justify left bottom)) (uuid "8d23bbc9-1995-5918-8cd4-010d6fcb631c"))
+(wire (pts (xy 142.24 115.57) (xy 142.24 119.38)) (stroke (width 0) (type default)) (uuid "a937390d-049b-5fa6-b3c1-4f0126e7a839"))
+(label "5V" (at 142.24 119.38 0) (effects (font (size 1.0 1.0)) (justify left bottom)) (uuid "a479d34e-1dff-51f2-9bca-d3d06213e1e7"))
+)

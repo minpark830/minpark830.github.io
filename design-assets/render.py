@@ -88,6 +88,11 @@ def studio(camera, target, ortho, resolution, transparency):
     light("Top bounce",(1,1,12),(1,1,1),650,8)
     return scene
 
+BOARD_MASK = {
+    "adc-input-filter": (.025,.17,.13),
+    "i2c-level-shifter": (.075,.095,.22),
+}
+
 def circuit(name, exploded=False):
     info=json.loads((WORK/(name+".json")).read_text())
     center=info["center"]
@@ -97,7 +102,7 @@ def circuit(name, exploded=False):
     bpy.ops.import_scene.gltf(filepath=str(WORK/(name+".glb")))
     copper=shader("Copper · studio finish",(.78,.35,.105),.77,.30)
     pad=shader("Plated gold",(.86,.56,.24),.77,.28)
-    mask=shader("Teal laminate",(.028,.105,.105),.31,.4)
+    mask=shader("PCB laminate",BOARD_MASK.get(name, (.028,.105,.105)),.31,.4)
     silk=shader("Silk markings",(.70,.84,.83),.04,.55)
     chip=shader("Black epoxy",(.021,.027,.038),.28,.42)
     header=shader("Header insulation",(.014,.022,.03),.19,.37)
@@ -127,7 +132,9 @@ def circuit(name, exploded=False):
     for part in info["parts"]:
         ref, pkg, origin, pins=part["reference"],part["package"],part["position"],part["pads"]
         angle=radians(part["angle"])
-        if ref[0] in "RJ" and pkg.startswith("PinHeader"):
+        if pkg.startswith("TestPoint"):
+            continue  # The native copper pad is the entire test point.
+        if pkg.startswith("PinHeader"):
             for point in pins:
                 package(ref+" insulator",point,(2.2,2.2,2.1),header,angle)
                 box(ref+" pin",at(point,surface+lift+4.3*scale),(.64*scale,.64*scale,5.6*scale),pad,.018,angle)
@@ -139,13 +146,16 @@ def circuit(name, exploded=False):
             x,y,z=at(origin,surface+lift+(body[-1]+.07)*scale)
             cylinder("Pin one", (x-.12,y+.21,z),.055,.011,nickel,24)
         else:
-            dims=(6.3,3.2,.68) if "2512" in pkg else (1.6,.82,.65)
+            dims={"2512":(6.3,3.2,.68), "0805":(2,1.25,.65)}.get(pkg.split("_")[1], (1.6,.82,.65))
             package(ref,origin,dims,ceramic if ref.startswith("C") else chip,angle)
             for pin in pins:
                 width=.88 if "2512" in pkg else .43
                 package(ref+" end cap",pin,(width,dims[1]*.93,dims[2]*.65),nickel,angle,.022)
     if name == "current-monitor":
         scene=studio((7,-11,12.0),(0,0,.9 if exploded else .3),12.4 if exploded else 11.4,(1040,830),True)
+    elif name in BOARD_MASK:
+        ortho = (13.4 if exploded else 12.2) if name == "adc-input-filter" else (14.7 if exploded else 13.5)
+        scene=studio((7,-11,12),(0,0,.9 if exploded else .3),ortho,(1040,830),True)
     else:
         scene=studio((8,-10,15.5),(0,0,.4),18.6,(960,540),True)
     return scene
@@ -199,7 +209,10 @@ def warehouse():
 bpy.ops.wm.read_factory_settings(use_empty=True)
 if MODE=="warehouse":
     scene=warehouse()
-else:
+elif MODE in ("assembly", "exploded", "rs485"):
     scene=circuit("rs485-interface" if MODE=="rs485" else "current-monitor", exploded=MODE=="exploded")
+else:
+    board = MODE.removesuffix("-exploded")
+    scene=circuit(board, exploded=(MODE != board))
 scene.render.filepath=str(WORK/(MODE+".png"))
 bpy.ops.render.render(write_still=True)

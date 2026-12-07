@@ -13,7 +13,8 @@ WORK.mkdir(parents=True, exist_ok=True)
 def xy(position):
     return [pcbnew.ToMM(position.x), pcbnew.ToMM(position.y)]
 
-for board_name in ("current-monitor", "rs485-interface"):
+boards = sys.argv[2:] or ("current-monitor", "rs485-interface", "adc-input-filter", "i2c-level-shifter")
+for board_name in boards:
     board_file = ROOT / "circuit-projects" / board_name / (board_name + ".kicad_pcb")
     subprocess.run(["kicad-cli", "pcb", "export", "glb", "--force", "--board-only", "--include-pads",
                     "--include-tracks", "--include-silkscreen", "--include-soldermask",

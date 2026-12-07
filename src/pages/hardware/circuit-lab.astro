@@ -1,5 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
+import CircuitRender from '../../components/CircuitRender.astro';
+import { additionalCircuits } from '../../data/additional-circuits';
 import { site } from '../../data/site';
 import { estimateCurrent, lineResponse, loadChoices } from '../../lib/circuit-lab';
 import '../../styles/circuit-lab.css';
@@ -44,17 +46,18 @@ const projects = [
     bench: 'Scope the differential voltage at both cable ends with the jumper open and fitted. Verify transmitter turnaround from the real UART timing and check signal integrity under the intended cable, speed, and node count.',
     datasheet: ['TI THVD1450 datasheet', 'https://www.ti.com/lit/ds/symlink/thvd1450.pdf'],
   },
+  ...additionalCircuits,
 ] as const;
 ---
 
 <Base title={`Circuit design lab | ${site.name}`}
-  description="Two routed KiCad projects with downloadable designs, fabrication files, and interactive circuit analysis. Explore high-side current sensing and RS-485 termination."
+  description="Four routed KiCad projects with board renders, downloadable designs, and circuit analysis. Explore current sensing, RS-485, ADC filtering, and I²C level shifting."
   ogType="article" sheet={{ n: null, of: 0, title: 'Circuit design lab' }}>
   <article class="circuit-page wrap">
     <header class="circuit-hero">
       <a href="/?for=hardware#projects">Hardware projects</a>
       <h1>Circuit design lab</h1>
-      <p>Explore two routed boards and the circuit tradeoffs behind them. Review the schematic, change the model inputs, and download the editable KiCad files.</p>
+      <p>Explore four routed boards and the circuit tradeoffs behind them. Switch to exploded views on the ADC and I²C designs, compare circuit estimates, and download the editable KiCad files.</p>
       <nav aria-label="Circuit projects">
         {projects.map((project) => <a class="btn" href={`#${project.id}`}>{project.title}</a>)}
       </nav>
@@ -68,10 +71,14 @@ const projects = [
         </header>
         <div class="circuit-split">
           <div class="circuit-board">
-            <figure>
-              <img src={`${assets}/${project.id}.webp`} alt={project.alt} width="800" height="450" loading="lazy" decoding="async" />
-              <figcaption>{project.caption}</figcaption>
-            </figure>
+            {'exploded' in project ? (
+              <CircuitRender {...project} />
+            ) : (
+              <figure>
+                <img src={`${assets}/${project.id}.webp`} alt={project.alt} width="800" height="450" loading="lazy" decoding="async" />
+                <figcaption>{project.caption}</figcaption>
+              </figure>
+            )}
             <dl class="circuit-facts">
               {project.facts.map(([value, label]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}
             </dl>
@@ -81,7 +88,21 @@ const projects = [
               <a href={`${assets}/${project.id}.pdf`}>Open schematic PDF</a>
             </div>
           </div>
-          {project.id === 'current-monitor' ? (
+          {'analysis' in project ? (
+            <div class="circuit-model">
+              <h3 id={`${project.id}-analysis`}>{project.analysis.title}</h3>
+              <p>{project.analysis.intro}</p>
+              <table class="circuit-table" aria-labelledby={`${project.id}-analysis`}>
+                <thead><tr>{project.analysis.headers.map((label) => <th scope="col">{label}</th>)}</tr></thead>
+                <tbody>
+                  {project.analysis.rows.map(([label, ...values]) => (
+                    <tr><th scope="row">{label}</th>{values.map((value) => <td>{value}</td>)}</tr>
+                  ))}
+                </tbody>
+              </table>
+              <p class="model-limit">{project.analysis.limit}</p>
+            </div>
+          ) : project.id === 'current-monitor' ? (
             <div class="circuit-model">
               <h3>Current and error budget</h3>
               <p>Slide the load current to see the ideal transfer and the estimated output range.</p>
@@ -138,7 +159,7 @@ const projects = [
         </div>
         <p class="circuit-resources">
           <a href={`${site.repo}/tree/main/circuit-projects/${project.id}`}>Source, BOM and check reports</a>
-          <a href={project.datasheet[1]}>{project.datasheet[0]}</a>
+          {'datasheet' in project && <a href={project.datasheet[1]}>{project.datasheet[0]}</a>}
         </p>
       </section>
     ))}

@@ -56,3 +56,8 @@
 .circuit-method > div { border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; }
 .circuit-resources { margin: 14px 0 0; font-size: .9rem; }
 @media (max-width: 850px) { .circuit-split, .circuit-method { grid-template-columns: 1fr; } }
+
+.circuit-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .87rem; text-align: left; }
+.circuit-table th, .circuit-table td { border-bottom: 1px solid var(--rule); padding: 6px 5px; }
+.circuit-table th { font-weight: 650; }
+.circuit-table tbody td { font-variant-numeric: tabular-nums; }

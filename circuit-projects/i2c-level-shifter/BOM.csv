@@ -1,0 +1,11 @@
+Reference,Value,Footprint,Quantity
+J1,3V3 SIDE,Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical,1
+J2,5V SIDE,Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical,1
+Q1,BSS138,Package_TO_SOT_SMD:SOT-23,1
+R1,4.7k,Resistor_SMD:R_0805_2012Metric,1
+R3,4.7k,Resistor_SMD:R_0805_2012Metric,1
+Q2,BSS138,Package_TO_SOT_SMD:SOT-23,1
+R2,4.7k,Resistor_SMD:R_0805_2012Metric,1
+R4,4.7k,Resistor_SMD:R_0805_2012Metric,1
+C1,100nF,Capacitor_SMD:C_0805_2012Metric,1
+C2,100nF,Capacitor_SMD:C_0805_2012Metric,1

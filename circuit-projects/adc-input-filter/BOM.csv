@@ -1,0 +1,7 @@
+Reference,Value,Footprint,Quantity
+J1,ANALOG IN,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,1
+J2,ADC OUT,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,1
+R1,1k,Resistor_SMD:R_0805_2012Metric,1
+R2,1k,Resistor_SMD:R_0805_2012Metric,1
+C1,10nF,Capacitor_SMD:C_0805_2012Metric,1
+C2,10nF,Capacitor_SMD:C_0805_2012Metric,1
