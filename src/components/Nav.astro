@@ -56,7 +56,9 @@ const sections = [
   .home-nav ul a { color: var(--nav-muted); }
   .home-nav ul a:hover, .home-nav ul a[aria-current='location'] { color: var(--nav-ink); text-decoration-color: var(--nav-accent); }
   .home-nav :focus-visible { outline-color: var(--nav-accent); }
-  @supports (backdrop-filter: blur(10px)) { .home-nav { background: rgb(9 24 33 / .91); backdrop-filter: blur(10px); } }
+  @media (min-width: 851px) {
+    @supports (backdrop-filter: blur(10px)) { .home-nav { background: rgb(9 24 33 / .91); backdrop-filter: blur(10px); } }
+  }
   .nav-inner { display: flex; align-items: center; gap: 28px; min-height: 56px; }
   .brand { color: var(--fg); font-weight: 700; text-decoration: none; letter-spacing: -0.01em; white-space: nowrap; }
   nav { margin-left: auto; }

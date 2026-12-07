@@ -94,7 +94,7 @@ const transitionName = sheet ? `media-${entry.id}` : undefined;
     .preview img { transition: scale .4s cubic-bezier(.2,.65,.25,1); }
     .preview:hover img { scale: 1.018; }
   }
-  @media (prefers-reduced-motion: no-preference) {
+  @media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
       .preview img { animation: preview-arrive linear both; animation-timeline: view(); animation-range: entry 0% cover 22%; }
     }
