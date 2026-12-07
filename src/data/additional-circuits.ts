@@ -65,4 +65,33 @@ export const additionalCircuits = [
       limit: 'Checks only estimated rise time against the I²C limits of 300 ns for Fast-mode and 1,000 ns for Standard-mode. MOSFET dynamics and additional pull-ups affect real results.',
     },
   },
+  {
+    id: 'r2r-dac',
+    title: '4-bit R–2R DAC',
+    subtitle: 'A new KiCad companion design for the 2022 DAC PCBA, with a passive 10 kΩ / 20 kΩ ladder driven by 3.3 V logic.',
+    size: '43 × 27 mm',
+    alt: 'Top-down drawing of the DAC layout showing eight resistors, two headers and the routed traces.',
+    caption: 'Board drawing from the KiCad geometry. Dashed traces show the back-layer ground return.',
+    facts: [
+      ['16', 'output levels'],
+      ['206.25 mV', 'ideal step'],
+      ['10 kΩ', 'nominal output resistance'],
+    ],
+    methodTitle: 'Build binary weights from two resistor values',
+    method: 'The ladder halves the contribution of each successive bit, from B3 at one-half to B0 at one-sixteenth of the logic-high voltage. R8 terminates the far end. Drive all four inputs to 0 V or 3.3 V and share ground between the controller and board.',
+    bench: 'Measure all 16 codes with a high-impedance meter, repeat with a 100 kΩ load, and scope the 0111 to 1000 transition. A speaker needs a separate buffer and amplifier.',
+    datasheet: ['Analog Devices voltage-mode R–2R tutorial', 'https://www.analog.com/media/en/training-seminars/tutorials/MT-015.pdf'],
+    analysis: {
+      title: 'Calculated output staircase',
+      intro: 'Unloaded output is 3.3 V × code / 16. A 100 kΩ load reduces each voltage to 90.9% because the ladder has 10 kΩ output resistance.',
+      chart: { src: '/assets/hardware/r2r-dac-transfer.webp', alt: 'Two staircases for codes 0 through 15. The open-circuit output reaches 3.094 V and the 100 kilohm case reaches 2.813 V.' },
+      headers: ['Bits B3–B0', 'Unloaded', '100 kΩ load'],
+      rows: [0, 1, 7, 8, 15].map(code => [
+        code.toString(2).padStart(4, '0'),
+        `${(3.3 * code / 16).toFixed(3)} V`,
+        `${(3.3 * code / 16 * 10 / 11).toFixed(3)} V`,
+      ]),
+      limit: 'The 256 resistor tolerance corners at ±0.1% give a maximum unloaded error of 1.776 mV with ideal logic levels. GPIO impedance, temperature and switching transients are outside the model. The design package includes results for all 16 codes.',
+    },
+  },
 ] as const;

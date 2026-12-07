@@ -18,7 +18,7 @@ test('hardware cards link to both interactive circuit studies', async ({ page })
   await expect(page.locator('#line-gamma')).toHaveText('1.00');
   await page.getByRole('slider', { name: 'Cable length' }).press('End');
   await expect(page.locator('#line-delay')).toHaveText('150 ns');
-  await expect(page.getByRole('link', { name: 'Download design package' })).toHaveCount(4);
+  await expect(page.getByRole('link', { name: 'Download design package' })).toHaveCount(5);
 });
 
 
@@ -43,4 +43,13 @@ test('new PCB cards link to independent assembly and exploded views', async ({ p
   await i2c.getByRole('radio', { name: 'Exploded' }).check();
   await expect(i2c.getByRole('img', { name: /Exploded I²C level shifter/ })).toBeVisible();
   await expect(page.getByRole('table', { name: 'Pull-up rise-time estimate' })).toContainText('398 ns');
+});
+
+test('the DAC card links to the ladder analysis and editable design package', async ({ page }) => {
+  await page.goto('/?for=hardware#projects');
+  await page.getByRole('link', { name: 'Explore the 4-bit DAC' }).click();
+  await expect(page).toHaveURL(/#r2r-dac$/);
+  const dac = page.getByRole('region', { name: '4-bit R–2R DAC' });
+  await expect(dac.getByRole('table', { name: 'Calculated output staircase' })).toContainText('3.094 V');
+  await expect(dac.getByRole('link', { name: 'Download design package' })).toHaveAttribute('href', '/assets/hardware/r2r-dac.zip');
 });

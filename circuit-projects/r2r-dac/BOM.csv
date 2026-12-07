@@ -1,0 +1,5 @@
+References,Quantity,Value,Footprint,Specification
+R1 R2 R3,3,10 kOhm,0805,0.1% thin-film
+R4 R5 R6 R7 R8,5,20 kOhm,0805,0.1% thin-film
+J1,1,1x05,2.54 mm vertical through-hole,Logic bits B0 B1 B2 B3 and GND
+J2,1,1x02,2.54 mm vertical through-hole,Analog output and GND

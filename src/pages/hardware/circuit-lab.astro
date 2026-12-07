@@ -51,13 +51,13 @@ const projects = [
 ---
 
 <Base title={`Circuit design lab | ${site.name}`}
-  description="Four routed KiCad projects with board renders, downloadable designs, and circuit analysis. Explore current sensing, RS-485, ADC filtering, and I²C level shifting."
+  description="Five routed KiCad projects with board renders, downloadable designs, and circuit analysis. Explore current sensing, RS-485, ADC filtering, I²C level shifting, and digital-to-analog conversion."
   ogType="article" sheet={{ n: null, of: 0, title: 'Circuit design lab' }}>
   <article class="circuit-page wrap">
     <header class="circuit-hero">
       <a href="/?for=hardware#projects">Hardware projects</a>
       <h1>Circuit design lab</h1>
-      <p>Explore four routed boards and the circuit tradeoffs behind them. Switch to exploded views on the ADC and I²C designs, compare circuit estimates, and download the editable KiCad files.</p>
+      <p>Explore five routed boards and the circuit tradeoffs behind them. Switch to exploded views on the ADC and I²C designs, compare circuit estimates, and download the editable KiCad files.</p>
       <nav aria-label="Circuit projects">
         {projects.map((project) => <a class="btn" href={`#${project.id}`}>{project.title}</a>)}
       </nav>
@@ -92,6 +92,9 @@ const projects = [
             <div class="circuit-model">
               <h3 id={`${project.id}-analysis`}>{project.analysis.title}</h3>
               <p>{project.analysis.intro}</p>
+              {'chart' in project.analysis && (
+                <img class="circuit-transfer" src={project.analysis.chart.src} alt={project.analysis.chart.alt} width="800" height="420" loading="lazy" decoding="async" />
+              )}
               <table class="circuit-table" aria-labelledby={`${project.id}-analysis`}>
                 <thead><tr>{project.analysis.headers.map((label) => <th scope="col">{label}</th>)}</tr></thead>
                 <tbody>

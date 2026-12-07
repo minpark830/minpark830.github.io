@@ -2,8 +2,21 @@
 title: 4-bit DAC PCBA
 when: Apr – Jun 2022
 order: 13
-placement: row
+placement: card
 roles: [electrical, hardware]
 card:
-  - A binary-weighted resistor DAC on a custom board, integrated with an Arduino speaker system.
+  - The original 2022 build paired a binary-weighted resistor DAC with an Arduino speaker system.
+  - The new KiCad companion uses an eight-resistor R–2R ladder. It produces 16 levels, with an ideal 206.25 mV step from 3.3 V logic.
+stack: KiCad, two-layer PCB, resistor-ladder analysis
+media:
+  kind: image
+  src: /assets/hardware/r2r-dac.webp
+  width: 800
+  height: 450
+  alt: Routed 4-bit DAC board layout with eight resistors between the logic input and analog output headers.
+  caption: Rev A companion board with a 10 kΩ / 20 kΩ ladder.
+links:
+  - label: Explore the 4-bit DAC
+    href: /hardware/circuit-lab/#r2r-dac
+    primary: true
 ---

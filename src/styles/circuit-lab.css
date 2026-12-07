@@ -61,3 +61,4 @@
 .circuit-table th, .circuit-table td { border-bottom: 1px solid var(--rule); padding: 6px 5px; }
 .circuit-table th { font-weight: 650; }
 .circuit-table tbody td { font-variant-numeric: tabular-nums; }
+.circuit-transfer { display: block; width: 100%; height: auto; border-radius: 6px; margin-top: 10px; }
