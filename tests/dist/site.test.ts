@@ -49,6 +49,7 @@ describe('the built site', () => {
       '/ml/demand-forecast/',
       '/ml/evidence-search/',
       '/ml/exact-decoding/',
+      '/ml/from-scratch/',
       '/projects/fotomagic/',
       '/projects/motion/',
       '/projects/servo/',

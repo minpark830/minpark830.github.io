@@ -25,7 +25,7 @@ test('AI systems projects are reachable from the home page and replay recorded i
   await page.goto('/');
   await page.getByRole('link', { name: 'AI systems projects', exact: true }).click();
   await expect(page.getByRole('radio', { name: /AI systems/ })).toBeChecked();
-  await expect(page.locator('#proj-grid > article:visible')).toHaveCount(3);
+  await expect(page.locator('#proj-grid > article:visible')).toHaveCount(4);
   await page.getByRole('link', { name: 'Replay the inference benchmark' }).click();
   await expect(page).toHaveURL(/\/ml\/exact-decoding\/$/);
   await page.getByRole('combobox', { name: 'Benchmark prompt', exact: true }).selectOption('6');

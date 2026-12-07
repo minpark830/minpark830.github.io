@@ -1,0 +1,179 @@
+---
+import MLProject from '../../layouts/MLProject.astro';
+import lm from '../../data/ml/scratch-transformer.json';
+import digits from '../../data/ml/scratch-digits.json';
+
+const { deep, linear } = digits.models;
+const pct = (value: number) => (100 * value).toFixed(2) + '%';
+const format = (value: number) => value.toLocaleString('en-US');
+const facts = [
+  { value: format(lm.parameters), label: 'trainable Transformer parameters' },
+  { value: lm.int8Test.perplexity.toFixed(2), label: 'held-out character perplexity' },
+  { value: pct(deep.int8Test.accuracy), label: 'deep network accuracy on MNIST' },
+];
+const clientData = JSON.stringify({
+  lm: { config: lm.config, alphabet: lm.alphabet, checkpoint: lm.checkpoint },
+  digits: { models: {
+    deep: { widths: deep.widths, checkpoint: deep.checkpoint },
+    linear: { widths: linear.widths, checkpoint: linear.checkpoint },
+  }, examples: digits.examples },
+}).replaceAll('<','\\u003c');
+const languageTrials = [
+  { name: 'Bigram', metrics: lm.baseline, className: 'reference' },
+  { name: 'Trained float32', metrics: lm.floatTest, className: 'reference' },
+  { name: 'Web checkpoint', metrics: lm.int8Test, className: '' },
+];
+---
+
+<MLProject title="Neural networks from scratch" question="Train a GPT-style character model and a deep digit classifier from random initialization, then run both in the browser."
+  description="From-scratch NumPy implementations of a character Transformer and a deep MNIST classifier, with manual backpropagation, checkpoint downloads, and interactive inference."
+  sourcePath="ml-projects/from-scratch" systems facts={facts}>
+  <nav class="scratch-jump" aria-label="From-scratch models">
+    <a class="btn btn-secondary" href="#transformer">Character Transformer</a>
+    <a class="btn btn-secondary" href="#deep-network">Deep digit network</a>
+  </nav>
+
+  <section class="ml-section scratch-section" id="transformer" aria-labelledby="transformer-title">
+    <h2 id="transformer-title">A GPT-style character Transformer</h2>
+    <p>Text becomes character IDs, then learned token and position embeddings. Each of the two decoder blocks uses four causal attention heads, layer normalization, a feedforward layer, and residual connections. NumPy computes the forward pass and the gradients are written explicitly.</p>
+    <div class="scratch-demo">
+      <form class="ml-evidence scratch-form" id="language-form">
+        <h3>Continue a prompt</h3>
+        <label for="language-prompt">Prompt</label>
+        <textarea id="language-prompt" maxlength="160" rows="3" spellcheck="false">The night is </textarea>
+        <div class="ml-controls">
+          <label>Temperature
+            <select id="language-temp">
+              <option value="0.65">0.65</option>
+              <option value="0.85" selected>0.85</option>
+              <option value="1.20">1.20</option>
+            </select>
+          </label>
+        </div>
+        <div class="scratch-actions">
+          <button class="btn btn-primary" type="submit" id="language-generate">Generate text</button>
+          <button class="btn btn-secondary" type="button" id="language-stop" disabled>Stop</button>
+        </div>
+        <p class="scratch-note">The model sees the last {lm.config.context} characters and generates up to 72 more. Unsupported characters map to a question mark. The checkpoint and all inference run in your browser.</p>
+      </form>
+      <figure class="scratch-console">
+        <figcaption>Generated text</figcaption>
+        <pre id="language-output">{lm.examples[2]!.text}</pre>
+        <p id="language-status" role="status">Saved sample from the trained checkpoint</p>
+      </figure>
+    </div>
+
+    <div class="scratch-results">
+      <figure class="ml-chart">
+        <figcaption>Held-out character perplexity · lower is better</figcaption>
+        {languageTrials.map(({ name, metrics, className }) => <div class="ml-chart-row">
+          <span>{name}</span>
+          <span class="ml-chart-track" aria-hidden="true"><span class={className} style={{ width: 100*metrics.perplexity/lm.baseline.perplexity + '%' }}></span></span>
+          <strong>{metrics.perplexity.toFixed(2)}</strong>
+        </div>)}
+      </figure>
+      <div class="scratch-stat">
+        <h3>Train, validate, then test</h3>
+        <p>The model saw {format(lm.seededTokens)} sampled training tokens in {format(lm.steps)} updates. A contiguous split keeps the last 5% for testing. The validation segment selected step {format(lm.chosen)} before the weights were evaluated on {format(lm.int8Test.tokens)} test targets.</p>
+        <a href="/assets/ml/from-scratch/shakespeare-int8.bin" download>Download Transformer weights</a>
+      </div>
+    </div>
+    <p class="scratch-note">This is a small language model trained to imitate a narrow corpus. It learns some spelling, line structure, and style, and it still produces garbled or inconsistent text. The web checkpoint uses INT8 storage with floating-point computations.</p>
+    <ul class="ml-sources">
+      <li><a href="https://github.com/karpathy/char-rnn/blob/6f9487a6fe5b420b7ca9afb0d7c078e37c1d1b4e/data/tinyshakespeare/input.txt">Tiny Shakespeare training corpus</a></li>
+      <li><a href="#deep-network">Try the digit network</a></li>
+    </ul>
+  </section>
+
+  <section class="ml-section scratch-section" id="deep-network" aria-labelledby="deep-title">
+    <h2 id="deep-title">A deep handwritten digit classifier</h2>
+    <p>The network maps 784 pixels through three ReLU hidden layers of 192, 96, and 48 units, then outputs ten digit scores. Both this network and the linear baseline trained from random initialization on the same {format(digits.training)} MNIST images.</p>
+    <div class="scratch-demo">
+      <div class="ml-evidence">
+        <h3>Choose an example or draw a digit</h3>
+        <div class="ml-controls">
+          <label>MNIST example
+            <select id="digit-example">{digits.examples.map((example,i) => <option value={i}>{example.label}</option>)}</select>
+          </label>
+        </div>
+        <canvas width="28" height="28" id="digit-pad" role="img" aria-label="Handwritten digit drawing pad. Use the example selector for a keyboard-accessible alternative."></canvas>
+        <p class="scratch-note" id="digit-reference"></p>
+        <div class="scratch-actions">
+          <button class="btn btn-primary" id="digit-classify" type="button">Classify digit</button>
+          <button class="btn btn-secondary" id="digit-clear" type="button">Clear pad</button>
+        </div>
+      </div>
+      <div class="scratch-console">
+        <h3>Model predictions</h3>
+        <p id="digit-prediction" role="status"></p>
+        <h4>Deep model’s top scores</h4>
+        <ol class="scratch-ranks" id="digit-confidence"></ol>
+        <p id="digit-status" role="status"></p>
+        <p class="scratch-console-note">The saved images come from the official test split. A drawing you make here is centered and rescaled to fit the model’s input. Softmax scores can be high even when the prediction is wrong.</p>
+      </div>
+    </div>
+
+    <div class="scratch-results">
+      <figure class="ml-chart">
+        <figcaption>Accuracy on {format(digits.test)} official MNIST test images</figcaption>
+        {[[linear.int8Test.accuracy,'Linear baseline'],[deep.int8Test.accuracy,'Deep network']].map(([value,label],i) => (
+          <div class="ml-chart-row"><span>{label}</span>
+            <span class="ml-chart-track" aria-hidden="true"><span class={i ? '' : 'reference'} style={{ width: 100*Number(value) + '%' }}></span></span>
+            <strong>{pct(Number(value))}</strong>
+          </div>
+        ))}
+      </figure>
+      <div class="scratch-stat">
+        <h3>Where more layers help</h3>
+        <p>The deep model alone correctly classified {digits.deepOnly} images. The linear baseline alone correctly classified {digits.linearOnly}. The replays include both types of disagreement.</p>
+        <a href="/assets/ml/from-scratch/digits-deep.bin" download>Download deep network weights</a>
+      </div>
+    </div>
+    <details class="scratch-details">
+      <summary>See the deep model’s confusion matrix</summary>
+      <div class="ml-table-wrap" role="region" aria-label="MNIST confusion matrix" tabindex="0">
+        <table class="ml-table">
+          <caption>Counts on the official test set. Rows show actual digits and columns show predicted digits.</caption>
+          <thead><tr><th scope="col">Digit</th>{digits.confusion.map((_, i) => <th scope="col">{i}</th>)}</tr></thead>
+          <tbody>{digits.confusion.map((row,i) => (
+            <tr><th scope="row">{i}</th>{row.map((count,j) => <td class:list={{ diagonal: i === j }}>{count}</td>)}</tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </details>
+    <ul class="ml-sources">
+      <li><a href="https://keras.io/api/datasets/mnist/">MNIST dataset and split</a></li>
+      <li><a href="https://creativecommons.org/licenses/by-sa/3.0/">MNIST examples · CC BY-SA 3.0</a></li>
+    </ul>
+  </section>
+</MLProject>
+
+<script is:inline id="scratch-demo-data" type="application/json" set:html={clientData}></script>
+<script>
+  import '../../scripts/scratch-demo';
+</script>
+
+<style>
+  .scratch-jump, .scratch-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+  .scratch-section { scroll-margin-top: 90px; }
+  .scratch-demo, .scratch-results { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; margin: 16px 0; }
+  .scratch-results { align-items: start; }
+  .scratch-results .ml-chart { margin: 0; }
+  .scratch-form label { display: block; font-size: .9rem; font-weight: 700; }
+  textarea { width: 100%; resize: vertical; min-height: 68px; color: var(--fg); background: var(--bg); border: 1px solid var(--fg-3); border-radius: 5px; padding: 8px 10px; font: inherit; }
+  .scratch-demo button:disabled { opacity: .68; cursor: default; }
+  .scratch-console { min-width: 0; margin: 0; padding: clamp(12px,3vw,22px); color: #ecf5fa; background: #122633; border: 1px solid #2f5060; border-radius: var(--radius-lg); }
+  .scratch-console figcaption { color: inherit; font-weight: 700; }
+  .scratch-console h4 { margin: 16px 0 4px; font-size: .93rem; }
+  .scratch-console pre { min-height: 9rem; margin: 10px 0; font: .96rem/1.6 ui-monospace,monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .scratch-console p { color: #cde2ed; margin-bottom: 7px; }
+  .scratch-console p:empty { display: none; }
+  .scratch-console-note, .ml-section .scratch-note { font-size: .89rem; margin: 10px 0 0; }
+  .scratch-stat { padding: 12px 15px; border: 1px solid var(--rule); border-radius: var(--radius-lg); }
+  #digit-pad { display: block; width: min(100%,224px); height: auto; aspect-ratio: 1; image-rendering: pixelated; touch-action: none; border-radius: 4px; background: #000; cursor: crosshair; }
+  .scratch-ranks { padding-left: 22px; color: #cde2ed; }
+  .scratch-details { margin: 16px 0; }
+  .scratch-details summary { font-weight: 700; cursor: pointer; }
+  .diagonal { background: var(--bg-2); font-weight: 700; }
+  @media(max-width:680px) { .scratch-demo, .scratch-results { grid-template-columns: 1fr; } }
+</style>

@@ -1,0 +1,22 @@
+---
+title: Deep digit network from scratch
+when: Dec 2026
+order: 24
+placement: card
+roles: [ml, software]
+card:
+  - Built a four-layer NumPy classifier with manual backpropagation and a linear baseline trained on the same data.
+  - Reached 97.98% on 10,000 held-out MNIST digits versus 92.20% for the linear model. Draw a digit or replay cases where the models disagree.
+stack: Python, NumPy, ReLU, cross-entropy, Adam, gradient checks, TypeScript
+media:
+  kind: image
+  src: /assets/ml/from-scratch/digits.webp
+  width: 800
+  height: 450
+  alt: Validation accuracy over 14 epochs for the deep digit classifier and the linear baseline
+  caption: Validation accuracy for two models trained from random initialization.
+links:
+  - label: Test the digit network
+    href: /ml/from-scratch/#deep-network
+    primary: true
+---

@@ -1,0 +1,22 @@
+---
+title: GPT-style Transformer from scratch
+when: Dec 2026
+order: 23
+placement: card
+roles: [ai-systems, ml, software]
+card:
+  - Trained a 128,960-parameter character Transformer from random weights with hand-written NumPy attention, layer normalization, and backpropagation.
+  - Held-out perplexity was 6.17 versus 12.07 for a bigram baseline. Prompt the published checkpoint directly in your browser.
+stack: Python, NumPy, causal attention, Adam, model quantization, TypeScript
+media:
+  kind: image
+  src: /assets/ml/from-scratch/transformer.webp
+  width: 800
+  height: 450
+  alt: Validation loss declining over 2,200 Transformer training steps
+  caption: Validation loss for a character Transformer trained from random initialization.
+links:
+  - label: Generate with the Transformer
+    href: /ml/from-scratch/#transformer
+    primary: true
+---
