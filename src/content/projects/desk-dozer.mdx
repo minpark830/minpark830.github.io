@@ -1,12 +1,24 @@
 ---
-title: Desk Dozer
+title: DeskDozer
 when: Fall 2026
 order: 27
 placement: card
-roles: [embedded]
+roles: [embedded, robotics, software]
 card:
-  - A Smart Devices course project for ESE 5190 at the University of Pennsylvania.
+  - A two-wheel robot rearranges objects into a layout chosen on a phone. The app finds object outlines in a photo, plans push routes, and sends waypoints over Wi-Fi to the robot.
+  - I led the three-person Penn ESE 5190 team and integrated the phone app, ESP32-C3 bridge, and AVR128DB48 firmware. The demo shows the robot moving two objects in sequence.
+stack: React Native, Theta*, ESP32-C3, bare-metal AVR C, encoder odometry
+media:
+  kind: image
+  src: /assets/showcase/desk-dozer.webp
+  width: 1200
+  height: 1028
+  alt: Top view of the finished white DeskDozer robot with its LCD showing WAITING
+  caption: The finished DeskDozer in its 3D-printed shell.
 links:
-  - label: View private GitHub repository
+  - label: Explore DeskDozer
+    href: https://minpark830.github.io/desk-dozer/
+    primary: true
+  - label: View source on GitHub
     href: https://github.com/minpark830/desk-dozer
 ---
