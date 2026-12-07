@@ -85,3 +85,23 @@ test('hardware and machine learning links open the relevant evidence', async ({ 
   await expect(page.locator('#project-evidence-search')).toBeVisible();
   await expect(page.locator('#project-pcb-design')).toBeHidden();
 });
+
+test('the PCB showcase switches renders with the keyboard and links to the board', async ({ page }) => {
+  await page.goto('/');
+  const viewer = page.getByRole('group', { name: 'PCB render view' });
+  const assembly = viewer.getByRole('radio', { name: 'Assembly' });
+  const exploded = viewer.getByRole('radio', { name: 'Exploded' });
+
+  await expect(assembly).toBeChecked();
+  await expect(viewer.getByRole('img', { name: /assembly render/ })).toBeVisible();
+  await assembly.focus();
+  await assembly.press('ArrowRight');
+  await expect(exploded).toBeChecked();
+  const layers = viewer.getByRole('img', { name: /exploded rendering/i });
+  await expect(layers).toBeVisible();
+  await expect(layers).toHaveJSProperty('complete', true);
+  await expect.poll(() => layers.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+
+  await viewer.getByRole('link', { name: 'View PCB design' }).click();
+  await expect(page).toHaveURL(/\/hardware\/circuit-lab\/#current-monitor$/);
+});

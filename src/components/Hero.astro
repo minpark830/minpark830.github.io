@@ -1,18 +1,17 @@
 ---
 import { site } from '../data/site';
 import { results } from '../data/profile';
+
+const board = '/hardware/circuit-lab/#current-monitor';
 ---
 
-<section class="hero wrap" aria-labelledby="name">
-  <div class="hero-grid">
+<section class="hero" aria-labelledby="name">
+  <div class="wrap hero-grid">
     <div class="hero-id">
-      <h1 id="name">{site.name}</h1>
       <p class="role">{site.role}</p>
-      <p class="intro">
-        My work spans embedded firmware, circuit and digital design, and applied machine learning.
-        At Varian, I build control and planning software for radiotherapy machines.
-        At Penn’s Kumar Lab, I develop test infrastructure for aerial robotics.
-      </p>
+      <h1 id="name">Minwoo <span>Park</span></h1>
+      <p class="intro">My work spans embedded firmware, circuit and digital design, and applied machine learning.</p>
+      <p class="work">At Varian, I build control and planning software for radiotherapy machines. At Penn’s Kumar Lab, I develop test infrastructure for aerial robotics.</p>
       <p class="avail">Penn M.S. in Electrical Engineering, expected December 2026. Open to full-time roles and relocation.</p>
       <div class="cta">
         <a class="btn btn-primary" href="#projects">Explore projects</a>
@@ -26,68 +25,142 @@ import { results } from '../data/profile';
       </ul>
     </div>
 
-    <aside class="results" aria-labelledby="results-title">
-      <h2 id="results-title">Selected results</h2>
-      <ul>
-        {results.map((result) => (
-          <li>
-            <strong>{result.amount}</strong>
-            <p>{result.what}</p>
-            <a href={result.where.href}>{result.where.label}</a>
-          </li>
-        ))}
-      </ul>
-    </aside>
+    <div class="hero-visual">
+      <fieldset class="render">
+        <legend class="sr-only">PCB render view</legend>
+        <div class="render-tabs">
+          <label><input type="radio" name="pcb-view" value="assembly" checked /> <span>Assembly</span></label>
+          <label><input type="radio" name="pcb-view" value="layers" /> <span>Exploded</span></label>
+        </div>
+        <figure class="render-viewport">
+          <div class="render-stage">
+            <picture class="render-image assembled">
+              <source srcset="/assets/showcase/pcb-assembly-small.webp" media="(max-width: 600px)" />
+              <img src="/assets/showcase/pcb-assembly.webp" width="1040" height="830" alt="Three-dimensional assembly render of the high-side current monitor with teal laminate, copper traces, and gold headers" decoding="async" fetchpriority="high" />
+            </picture>
+            <picture class="render-image exploded">
+              <img src="/assets/showcase/pcb-exploded.webp" width="1040" height="830" alt="Exploded rendering with the current monitor’s substrate, routed copper, and component bodies on separate levels" decoding="async" loading="lazy" />
+            </picture>
+          </div>
+          <figcaption>
+            <span>High-side current monitor</span>
+            <a href={board}>View PCB design</a>
+          </figcaption>
+        </figure>
+      </fieldset>
+    </div>
   </div>
 </section>
 
+<section class="results wrap" aria-labelledby="results-title">
+  <h2 id="results-title">Selected results</h2>
+  <ul>
+    {results.map((result) => (
+      <li>
+        <strong>{result.amount}</strong>
+        <p>{result.what}</p>
+        <a href={result.where.href}>{result.where.label}</a>
+      </li>
+    ))}
+  </ul>
+</section>
+
 <style>
-  .hero { padding-top: clamp(38px, 6vw, 84px); }
+  .hero {
+    --hero-ink: #f2f8f7;
+    --hero-muted: #c4d3d7;
+    --hero-accent: #9bf2d9;
+    color: var(--hero-ink);
+    background: radial-gradient(ellipse at 73% 36%, #173c45 0%, #0c222d 38%, #091720 74%);
+    isolation: isolate;
+  }
   .hero-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, .94fr);
-    gap: clamp(24px, 5vw, 65px);
-    align-items: center;
+    display: grid; grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr);
+    gap: clamp(24px, 4vw, 58px); align-items: center;
+    padding-block: clamp(28px, 5vw, 67px) clamp(28px, 5vw, 62px);
   }
-  .hero-id { min-width: 0; }
+  .hero-id, .hero-visual { min-width: 0; }
+  .hero-id { padding-block: 12px; }
   h1 {
-    font-size: clamp(53px, 7.4vw, 100px);
-    line-height: .97;
-    letter-spacing: -.065em;
-    margin: 0 0 0 -.045em;
+    margin: 10px 0 0; font: 750 clamp(62px, 8.5vw, 120px)/.9 system-ui, sans-serif;
+    letter-spacing: -.087em; text-wrap: initial;
   }
+  h1 span { display: block; }
   .role {
-    font-size: clamp(21px, 2.05vw, 27px);
-    font-weight: 700;
-    line-height: 1.25;
-    letter-spacing: -.018em;
-    margin: 14px 0 0;
+    color: var(--hero-accent); font: 650 clamp(14px, 1.5vw, 18px)/1.35 system-ui, sans-serif;
+    margin: 0; letter-spacing: -.012em;
   }
-  .intro { font-size: var(--fs-lede); max-width: 53ch; margin: 18px 0 0; }
-  .avail { color: var(--fg-2); margin: 14px 0 0; }
+  .intro { font: 430 clamp(16px, 1.8vw, 22px)/1.45 system-ui, sans-serif; max-width: 33ch; margin: 20px 0 0; }
+  .work, .avail { color: var(--hero-muted); max-width: 48ch; font-size: .92rem; margin: 11px 0 0; }
+  .avail { font-size: .84rem; }
   .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 21px; }
-  .results {
-    color: #ecf5f7;
-    background: linear-gradient(145deg,#142735,#0a1924);
-    border: 1px solid #335161;
-    border-radius: 14px;
-    padding: clamp(14px, 2vw, 24px);
+  .hero .btn { border-radius: 8px; border-color: #73969b; }
+  .hero .btn-primary { color: #10232b; background: var(--hero-accent); border-color: var(--hero-accent); }
+  .hero .btn-primary:hover { background: #c8faed; border-color: #c8faed; }
+  .hero .btn-secondary { color: var(--hero-ink); background: #133039; }
+  .hero .btn-secondary:hover { background: #1c4650; }
+  .hero .links a, .hero figcaption a { color: var(--hero-accent); }
+  .hero :focus-visible { outline-color: var(--hero-accent); }
+
+  .render { min-width: 0; margin: 0; padding: 9px; border: 1px solid #37626b; border-radius: 18px; position: relative; background: #0b202a; }
+  .render-tabs {
+    position: absolute; z-index: 2; inset: 16px 16px auto auto;
+    display: flex; gap: 3px; border: 1px solid #567e87; border-radius: 8px;
+    padding: 3px; background: #102833;
   }
-  .results h2 { font-size: 17px; margin: 0 0 9px; }
-  .results ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .results li { min-width: 0; border-top: 1px solid #42606d; padding: 13px 11px 13px 0; }
-  .results li:nth-child(even) { border-left: 1px solid #42606d; padding-left: 14px; }
-  .results strong { display: block; color: #9ce3f4; font-size: clamp(22px,2.5vw,34px); line-height: 1.1; letter-spacing: -.045em; }
-  .results p { margin: 6px 0 5px; font-size: 14px; line-height: 1.44; }
-  .results a { color: #cdebf6; font-size: 14px; }
-  .results a:focus-visible { outline-color: #9ce3f4; }
-  @media (max-width: 880px) {
-    .hero-grid { grid-template-columns: 1fr; }
-    .results { max-width: 670px; }
+  .render-tabs label { position: relative; color: #d7e7ec; }
+  .render-tabs input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .render-tabs span { display: block; padding: 5px 10px; font-size: .8rem; line-height: 1.55; font-weight: 700; border-radius: 5px; }
+  .render-tabs label:has(:checked) span { background: var(--hero-accent); color: #122630; }
+  .render-tabs label:has(:focus-visible) span { outline: 2px solid var(--hero-accent); outline-offset: 3px; }
+  .render-stage {
+    display: grid; border-radius: 11px; aspect-ratio: 1040 / 830; overflow: hidden;
+    background:
+      radial-gradient(ellipse at 48% 45%, #205058, transparent 63%),
+      linear-gradient(90deg, #81d9cf18 1px, transparent 1px) 50% 50% / 25px 25px,
+      linear-gradient(#81d9cf18 1px, transparent 1px) 50% 50% / 25px 25px,
+      #0e2631;
   }
-  @media (max-width: 450px) {
-    .intro { font-size: 16px; }
-    .hero-id h1 { font-size: clamp(40px, 13vw, 58px); }
-    .results li:nth-child(even) { padding-left: 9px; }
+  .render-image { grid-area: 1 / 1; display: block; }
+  .render-image img { display: block; width: 100%; height: auto; }
+  .render-image.exploded, .render:has(input[value="layers"]:checked) .assembled { display: none; }
+  .render:has(input[value="layers"]:checked) .exploded { display: block; }
+  .render figcaption {
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 10px;
+    padding: 4px 6px 2px; margin-top: 7px; color: var(--hero-muted); font-size: .84rem;
+  }
+  .render figcaption > span { color: var(--hero-ink); font-weight: 700; }
+
+  .results { padding-top: clamp(29px, 4.7vw, 51px); }
+  .results h2 { margin: 0 0 12px; font: 720 clamp(21px,2.4vw,30px)/1.15 system-ui,sans-serif; letter-spacing: -.035em; }
+  .results ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px; }
+  .results li { display: flex; flex-direction: column; min-width: 0; padding: clamp(12px,2vw,21px); border: 1px solid var(--rule); border-radius: 13px; background: var(--bg-2); }
+  .results strong { display: block; color: var(--fg); font: 740 clamp(20px,3vw,41px)/1.03 system-ui,sans-serif; letter-spacing: -.065em; }
+  .results p { margin: 8px 0 9px; color: var(--fg-2); font-size: .9rem; line-height: 1.42; }
+  .results a { margin-top: auto; font-size: .88rem; font-weight: 700; }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-id { animation: hero-arrive .5s ease-out both; }
+    .render-image { animation: render-arrive .35s cubic-bezier(.2,.65,.25,1) both; }
+    .hero .btn { transition: background-color .2s, border-color .2s; }
+    .render-viewport img { transition: transform .45s cubic-bezier(.2,.65,.25,1); }
+    @media (hover: hover) { .render-stage:hover img { transform: scale(1.035); } }
+    @keyframes hero-arrive { from { transform: translateY(10px); } to { transform: translateY(0); } }
+    @keyframes render-arrive { from { transform: translateY(4px) scale(.985); } to { transform: translateY(0) scale(1); } }
+  }
+  @media (max-width: 850px) {
+    .hero-grid { grid-template-columns: minmax(0,1fr); gap: 21px; }
+    .hero-id { padding-block: 1px; }
+    h1 { font-size: clamp(47px, 10vw, 82px); }
+    h1 span { display: inline; }
+    .hero-visual { max-width: 610px; width: 100%; }
+    .results ul { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  }
+  @media (max-width: 390px) { .hero .btn { padding-inline: 12px; } }
+  @media print {
+    .hero { background: #fff; color: #000; }
+    .hero :is(.role,.work,.avail,.links a) { color: #222; }
+    .hero-visual, .hero .cta { display: none; }
+    .hero-grid { display: block; }
+    h1 span { display: inline; }
   }
 </style>

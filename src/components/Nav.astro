@@ -15,7 +15,7 @@ const sections = [
 ] as const;
 ---
 
-<header class="nav no-print" id="top">
+<header class:list={['nav no-print', { 'home-nav': home }]} id="top">
   <div class="wrap nav-inner">
     <a class="brand" href={home ? '#top' : '/'}>{site.name}</a>
     <nav aria-label="Sections">
@@ -42,6 +42,21 @@ const sections = [
     border-bottom: 1px solid var(--rule);
     view-transition-name: site-nav;
   }
+  .home-nav {
+    --nav-ink: #ecf8f7;
+    --nav-muted: #c1d6dd;
+    --nav-line: #3b5962;
+    --nav-accent: #9bf2d9;
+    background: rgb(9 24 33 / .96);
+    border-color: #24414b;
+  }
+  .home-nav .brand, .home-nav .nav-resume, .home-nav .theme-btn { color: var(--nav-ink); }
+  .home-nav .nav-resume, .home-nav .theme-btn { border-color: var(--nav-line); }
+  .home-nav :is(.nav-resume,.theme-btn):hover { border-color: var(--nav-accent); }
+  .home-nav ul a { color: var(--nav-muted); }
+  .home-nav ul a:hover, .home-nav ul a[aria-current='location'] { color: var(--nav-ink); text-decoration-color: var(--nav-accent); }
+  .home-nav :focus-visible { outline-color: var(--nav-accent); }
+  @supports (backdrop-filter: blur(10px)) { .home-nav { background: rgb(9 24 33 / .91); backdrop-filter: blur(10px); } }
   .nav-inner { display: flex; align-items: center; gap: 28px; min-height: 56px; }
   .brand { color: var(--fg); font-weight: 700; text-decoration: none; letter-spacing: -0.01em; white-space: nowrap; }
   nav { margin-left: auto; }

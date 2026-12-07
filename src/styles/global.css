@@ -53,8 +53,8 @@
   --fs-h2: 30px;
 
   /* shape and layout */
-  --radius: 4px;
-  --radius-lg: 8px;
+  --radius: 7px;
+  --radius-lg: 12px;
   --wrap: 1180px;
   --gutter: 24px;
   --nav-h: 56px;
@@ -130,6 +130,7 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
+body:has(.home-nav) { background: color-mix(in srgb, var(--bg) 97%, var(--sel) 3%); }
 h1, h2, h3, h4 { text-wrap: balance; font-weight: 700; }
 p, li, dd, figcaption { text-wrap: pretty; }
 a { color: var(--sel); text-underline-offset: 3px; text-decoration-thickness: 1px; }
@@ -179,7 +180,7 @@ code, kbd, pre, samp { font-family: var(--font-mono); }
 .sec-head { min-width: 0; }
 .sec-head h2 {
   position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--nav-h) + 20px);
-  font-size: var(--fs-h2); line-height: 1.15; letter-spacing: -0.025em; margin: 0;
+  font: 730 var(--fs-h2)/1.15 system-ui, sans-serif; letter-spacing: -0.035em; margin: 0;
 }
 .sec-body { min-width: 0; }
 .sec-lede { margin: 0; color: var(--fg-2); max-width: 62ch; }
