@@ -1,0 +1,22 @@
+---
+title: High-side current monitor PCB
+when: Dec 2026
+order: 19
+placement: card
+roles: [electrical, hardware, embedded]
+card:
+  - Routed a 36 × 25 mm KiCad board with separate shunt sense traces, an INA180A2 amplifier, and an RC-filtered ADC output.
+  - At 500 mA the calculated ADC signal is 2.50 V with 50 mV of shunt drop. Explore the error budget and download the checked board files.
+stack: KiCad, analog front end, Kelvin routing, shunt sensing, ADC interfacing
+media:
+  kind: image
+  src: /assets/hardware/current-monitor.webp
+  width: 800
+  height: 450
+  alt: Bare current monitor PCB in KiCad with heavy load traces and separate sense traces
+  caption: Two-layer Rev A board render. Bench validation pending.
+links:
+  - label: Explore current sensing
+    href: /hardware/circuit-lab/#current-monitor
+    primary: true
+---

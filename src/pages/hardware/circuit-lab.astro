@@ -1,0 +1,150 @@
+---
+import Base from '../../layouts/Base.astro';
+import { site } from '../../data/site';
+import { estimateCurrent, lineResponse, loadChoices } from '../../lib/circuit-lab';
+import '../../styles/circuit-lab.css';
+
+const assets = '/assets/hardware';
+const initialCurrent = 250;
+const current = estimateCurrent(initialCurrent);
+const initialLength = 20;
+const line = lineResponse(initialLength, loadChoices[0]);
+const projects = [
+  {
+    id: 'current-monitor',
+    title: 'High-side current monitor',
+    subtitle: 'A two-layer board for sensing current on a 5 V load rail and reading it with an external 3.3 V ADC.',
+    size: '36 × 25 mm',
+    alt: 'KiCad render of a current-sensing board with supply and load headers and separate traces between the shunt and amplifier.',
+    caption: 'KiCad render. Separate sense traces leave the two pads of the 2512 shunt.',
+    facts: [
+      ['2.50 V', 'ideal ADC input at 500 mA'],
+      ['50 mV', 'shunt drop at 500 mA'],
+      ['25 mW', 'shunt dissipation at 500 mA'],
+    ],
+    methodTitle: 'Sense the resistor drop at the pads',
+    method: 'The 0.100 Ω shunt carries load current on 0.85 mm traces. The INA180A2 senses each end through its own trace and amplifies the differential voltage by 50 V/V. A 100 Ω / 10 nF output filter has a nominal 159 kHz pole for a high-impedance ADC.',
+    bench: 'Sweep a known load from low current through 500 mA, measure the actual shunt drop with a four-wire meter, and compare it with ADC output. Check the near-zero limit and settling with the intended ADC.',
+    datasheet: ['TI INA180 datasheet', 'https://www.ti.com/lit/ds/symlink/ina180.pdf'],
+  },
+  {
+    id: 'rs485-interface',
+    title: 'Half-duplex RS-485 interface',
+    subtitle: 'A 3.3 V UART-to-RS-485 board with receive-by-default direction control and a jumper-selectable termination.',
+    size: '46 × 27 mm',
+    alt: 'KiCad render of an RS-485 board with a UART header, SOIC transceiver, bus header, and termination jumper.',
+    caption: 'KiCad render. The A and B traces stay on the front layer over the back-layer ground plane.',
+    facts: [
+      ['120 Ω', 'selectable termination'],
+      ['0', 'reflection coefficient for a matched cable'],
+      ['100 ns', 'modelled one-way delay over 20 m'],
+    ],
+    methodTitle: 'Keep logic, bus and termination paths distinct',
+    method: 'A 10 kΩ pull-down places the THVD1450D in receive mode at reset. The two bus traces run together to the connector over ground. JP1 places 120 Ω across A and B at a bus end. Leave it open at intermediate nodes.',
+    bench: 'Scope the differential voltage at both cable ends with the jumper open and fitted. Verify transmitter turnaround from the real UART timing and check signal integrity under the intended cable, speed, and node count.',
+    datasheet: ['TI THVD1450 datasheet', 'https://www.ti.com/lit/ds/symlink/thvd1450.pdf'],
+  },
+] as const;
+---
+
+<Base title={`Circuit design lab | ${site.name}`}
+  description="Two routed KiCad projects with downloadable designs, fabrication files, and interactive circuit analysis. Explore high-side current sensing and RS-485 termination."
+  ogType="article" sheet={{ n: null, of: 0, title: 'Circuit design lab' }}>
+  <article class="circuit-page wrap">
+    <header class="circuit-hero">
+      <a href="/?for=hardware#projects">Hardware projects</a>
+      <h1>Circuit design lab</h1>
+      <p>Explore two routed boards and the circuit tradeoffs behind them. Review the schematic, change the model inputs, and download the editable KiCad files.</p>
+      <nav aria-label="Circuit projects">
+        {projects.map((project) => <a class="btn" href={`#${project.id}`}>{project.title}</a>)}
+      </nav>
+    </header>
+
+    {projects.map((project) => (
+      <section class="circuit-project" id={project.id} aria-labelledby={`${project.id}-title`}>
+        <header class="circuit-heading">
+          <h2 id={`${project.id}-title`}>{project.title}</h2>
+          <p>{project.subtitle}</p>
+        </header>
+        <div class="circuit-split">
+          <div class="circuit-board">
+            <figure>
+              <img src={`${assets}/${project.id}.webp`} alt={project.alt} width="800" height="450" loading="lazy" decoding="async" />
+              <figcaption>{project.caption}</figcaption>
+            </figure>
+            <dl class="circuit-facts">
+              {project.facts.map(([value, label]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}
+            </dl>
+            <p class="circuit-status">Rev A · {project.size} · 2 layers · Bench validation pending</p>
+            <div class="circuit-links">
+              <a class="btn btn-primary" href={`${assets}/${project.id}.zip`} download>Download design package</a>
+              <a href={`${assets}/${project.id}.pdf`}>Open schematic PDF</a>
+            </div>
+          </div>
+          {project.id === 'current-monitor' ? (
+            <div class="circuit-model">
+              <h3>Current and error budget</h3>
+              <p>Slide the load current to see the ideal transfer and the estimated output range.</p>
+              <div class="circuit-controls">
+                <label for="monitor-current">Load current</label>
+                <output id="monitor-reading" for="monitor-current">{initialCurrent} mA</output>
+                <input id="monitor-current" type="range" min="0" max="500" step="5" value={initialCurrent} />
+              </div>
+              <figure class="circuit-graph">
+                <figcaption>Output voltage (V) vs. load current (mA)</figcaption>
+                <canvas id="monitor-plot" role="img" aria-label="Ideal voltage increases linearly with current, with a tolerance band and a marker at the selected load. Values follow the chart."></canvas>
+                <p class="circuit-key"><span class="nominal">Ideal and tolerance band</span><span class="marker">Selected load</span></p>
+              </figure>
+              <dl class="circuit-readouts">
+                <div><dt>Ideal ADC input</dt><dd id="monitor-output">{current.ideal.toFixed(3)} V</dd></div>
+                <div><dt>Estimated range</dt><dd id="monitor-range">{current.low.toFixed(3)}–{current.high.toFixed(3)} V</dd></div>
+                <div><dt>Shunt drop and loss</dt><dd id="monitor-shunt">{current.dropMillivolts.toFixed(1)} mV · {current.lossMilliwatts.toFixed(1)} mW</dd></div>
+              </dl>
+              <p class="model-limit">The illustrative tolerance model uses ±0.5% shunt error, ±1% gain error, ±0.5 mV input offset, and output limits of 30 mV and 3.25 V. It omits temperature, ADC error, and dynamic settling.</p>
+            </div>
+          ) : (
+            <div class="circuit-model">
+              <h3>Cable termination and reflections</h3>
+              <p>Compare the differential step at the far end of a 120 Ω cable.</p>
+              <div class="circuit-controls">
+                <label for="line-length">Cable length</label>
+                <output id="line-reading" for="line-length">{initialLength} m</output>
+                <input id="line-length" type="range" min="1" max="30" step="1" value={initialLength} />
+              </div>
+              <div class="circuit-select">
+                <label for="line-load">Far-end load</label>
+                <select id="line-load">
+                  {loadChoices.map(({ value, label }) => <option value={value}>{label}</option>)}
+                </select>
+              </div>
+              <figure class="circuit-graph">
+                <figcaption>Far-end differential voltage (V) vs. time (ns)</figcaption>
+                <canvas id="line-plot" role="img" aria-label="Far-end voltage after a differential step. A matched load settles at first arrival. The open-ended cable reflects. Values follow the chart."></canvas>
+                <p class="circuit-key"><span class="nominal">Selected load</span><span class="reference">Matched reference when comparing</span></p>
+              </figure>
+              <dl class="circuit-readouts">
+                <div><dt>One-way delay</dt><dd id="line-delay">{line.oneWayDelay} ns</dd></div>
+                <div><dt>Load reflection coefficient</dt><dd id="line-gamma">{line.gamma.toFixed(2)}</dd></div>
+                <div><dt>First arrival</dt><dd id="line-first">{line.firstArrival.toFixed(2)} V</dd></div>
+              </dl>
+              <p class="model-limit">Lossless transmission-line model with a 2 V step, 30 Ω source impedance, and 5 ns/m propagation. Cable loss, driver slew, stubs, and receiver behavior are outside the model.</p>
+            </div>
+          )}
+        </div>
+
+        <div class="circuit-method">
+          <div><h3>{project.methodTitle}</h3><p>{project.method}</p></div>
+          <div><h3>Verification and bench plan</h3><p>KiCad 10 ERC and DRC found zero violations and no schematic-to-board mismatches. {project.bench}</p></div>
+        </div>
+        <p class="circuit-resources">
+          <a href={`${site.repo}/tree/main/circuit-projects/${project.id}`}>Source, BOM and check reports</a>
+          <a href={project.datasheet[1]}>{project.datasheet[0]}</a>
+        </p>
+      </section>
+    ))}
+  </article>
+</Base>
+
+<script>
+  import '../../scripts/circuit-lab';
+</script>

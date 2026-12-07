@@ -1,0 +1,8 @@
+Reference,Quantity,Value,Footprint,Part or selection
+U1,1,THVD1450D,SOIC-8,TI THVD1450DR
+R1,1,120 ohm ±1%,0603,Termination resistor
+R2,1,10 kohm ±1%,0603,Direction pull-down
+C1,1,100 nF,0603,X7R 10 V or higher
+J1,1,1x5 2.54 mm,Through-hole,UART and power header
+J2,1,1x3 2.54 mm,Through-hole,Differential bus and signal ground
+JP1,1,1x2 2.54 mm,Through-hole,Termination header with removable shunt

@@ -42,6 +42,7 @@ describe('the built site', () => {
     expect(pages.map(urlOf).sort()).toEqual([
       '/',
       '/404.html',
+      '/hardware/circuit-lab/',
       '/ml-field-guide/',
       '/ml/answer-abstention/',
       '/ml/attention-patching/',

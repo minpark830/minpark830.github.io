@@ -1,0 +1,8 @@
+Reference,Quantity,Value,Footprint,Part or selection
+U1,1,50 V/V,SOT-23-5,TI INA180A2IDBVR
+R1,1,0.100 ohm ±0.5%,2512,Current-sense shunt rated 0.5 W or higher. Check pulse rating and temperature coefficient.
+R2,1,100 ohm ±1%,0603,Standard resistor
+C1,1,100 nF,0603,X7R 10 V or higher
+C2,1,10 nF,0603,C0G or X7R 10 V or higher
+J1 J2,2,1x2 2.54 mm,Through-hole,Pin headers rated at least 0.5 A per contact
+J3,1,1x3 2.54 mm,Through-hole,Logic and ADC connection

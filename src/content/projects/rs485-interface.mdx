@@ -1,0 +1,22 @@
+---
+title: Half-duplex RS-485 interface PCB
+when: Dec 2026
+order: 20
+placement: card
+roles: [electrical, hardware, embedded]
+card:
+  - Routed a THVD1450D interface with receive-by-default direction control and a jumper-selectable 120 Ω termination.
+  - Compare modeled far-end reflections for matched, open, and low-resistance loads. Download the checked schematic and layout.
+stack: KiCad, RS-485, UART, differential routing, transmission-line analysis
+media:
+  kind: image
+  src: /assets/hardware/rs485-interface.webp
+  width: 800
+  height: 450
+  alt: Bare RS-485 interface board in KiCad with a UART header, bus header, and termination jumper
+  caption: Two-layer Rev A board render. Bench validation pending.
+links:
+  - label: Explore RS-485 termination
+    href: /hardware/circuit-lab/#rs485-interface
+    primary: true
+---
