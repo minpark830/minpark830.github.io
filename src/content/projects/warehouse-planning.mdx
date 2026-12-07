@@ -1,0 +1,22 @@
+---
+title: Warehouse robot route replanning
+when: Dec 2026
+order: 21
+placement: card
+roles: [robotics, controls, software]
+card:
+  - Built an occupancy-grid route planner with obstacle inflation and a no-route hold for a simulated warehouse robot.
+  - After an aisle closure, A* found the same 12.8 m detour as Dijkstra while expanding 63 cells instead of 346. Compare the explored cells and block all exits in the demo.
+stack: A*, Dijkstra, occupancy grids, robot clearance, TypeScript
+media:
+  kind: image
+  src: /assets/robotics/warehouse-planning.webp
+  width: 800
+  height: 450
+  alt: Warehouse map showing a route around a shelf blockage and a dashed original route
+  caption: Simulated 12.8 m route from the checkpoint after an aisle closes.
+links:
+  - label: Try warehouse replanning
+    href: /robotics/warehouse/#route-planning
+    primary: true
+---

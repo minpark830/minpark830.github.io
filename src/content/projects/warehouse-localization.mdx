@@ -1,0 +1,22 @@
+---
+title: Mobile robot localization under sensor faults
+when: Dec 2026
+order: 22
+placement: card
+roles: [robotics, controls, software]
+card:
+  - Compared wheel odometry, ungated and gated encoder-based EKFs, and a gyro-aided EKF across 24 seeded runs per scenario.
+  - With simulated wheel slip and bad pose fixes, gyro-aided fusion achieved 0.18 m position RMSE versus 0.96 m for ungated fusion. Replay the outage and the biased-gyro stress case.
+stack: Differential-drive kinematics, extended Kalman filter, IMU fusion, innovation gating
+media:
+  kind: image
+  src: /assets/robotics/warehouse-localization.webp
+  width: 800
+  height: 450
+  alt: Robot trajectory plot comparing ground truth, wheel odometry drift, and the gyro-aided estimate
+  caption: Synthetic trajectories under slip and corrupted absolute pose fixes.
+links:
+  - label: Replay sensor fusion
+    href: /robotics/warehouse/#localization
+    primary: true
+---

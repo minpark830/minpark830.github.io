@@ -6,17 +6,17 @@ test('choosing a role filters the projects and updates the address', async ({ pa
   await page.goto('/');
   const filter = page.getByRole('group', { name: 'Show projects for' });
   await expect(filter).toBeVisible();
-  await expect(visibleCards(page)).toHaveCount(19);
+  await expect(visibleCards(page)).toHaveCount(21);
 
   await filter.getByRole('radio', { name: /Controls/ }).check();
   await expect(page).toHaveURL(/\?for=controls$/);
-  await expect(visibleCards(page)).toHaveCount(4);
-  await expect(page.locator('#role-note')).toContainText('Showing 4 projects for controls roles.');
+  await expect(visibleCards(page)).toHaveCount(6);
+  await expect(page.locator('#role-note')).toContainText('Showing 6 projects for controls roles.');
   await expect(page.locator('#more-projects')).toBeHidden();
 
   await filter.getByRole('radio', { name: /All roles/ }).check();
   await expect(page).toHaveURL(/\/$/);
-  await expect(visibleCards(page)).toHaveCount(19);
+  await expect(visibleCards(page)).toHaveCount(21);
 });
 
 test('a link with ?for= opens the page already filtered', async ({ page }) => {

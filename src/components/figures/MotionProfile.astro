@@ -2,7 +2,7 @@
 // The default move from the planner sheet, drawn at build time from the
 // same model: velocity, acceleration, and jerk, with the first jerk ramp
 // marked against the payload's period.
-import { DEFAULT_LIMITS, MOVE, plan, sampleAt } from '../../lib/motion';
+import { DEFAULT_LIMITS, MOVE, plan } from '../../lib/motion';
 
 interface Props { labelledby: string }
 const { labelledby } = Astro.props;
@@ -11,20 +11,29 @@ const p = plan(MOVE.distance, DEFAULT_LIMITS);
 const x0 = 34, x1 = 428, span = 1.6;
 const X = (t: number) => x0 + (t / span) * (x1 - x0);
 const strips = [
-  { top: 16, h: 58, lo: -0.06, hi: 0.6, f: (t: number) => sampleAt(p, t).v, name: 'v' },
-  { top: 86, h: 50, lo: -2.6, hi: 2.6, f: (t: number) => sampleAt(p, t).a, name: 'a' },
-  { top: 148, h: 36, lo: -1.4, hi: 1.4, f: (t: number) => Math.sign(sampleAt(p, t).j), name: 'j' },
+  { top: 16, h: 58, lo: -0.06, hi: 0.6, name: 'v' },
+  { top: 86, h: 50, lo: -2.6, hi: 2.6, name: 'a' },
+  { top: 148, h: 36, lo: -1.4, hi: 1.4, name: 'j' },
 ].map((s) => ({ ...s, Y: (v: number) => s.top + ((s.hi - v) / (s.hi - s.lo)) * s.h }));
 
 const f1 = (v: number) => v.toFixed(1);
-const paths = strips.map((s) => {
-  let d = '';
-  for (let i = 0; i <= 320; i++) {
-    const t = (span * i) / 320;
-    d += `${i ? 'L' : 'M'}${f1(X(t))},${f1(s.Y(s.f(t)))}`;
-  }
-  return d;
+// Constant jerk gives quadratic velocity, linear acceleration and an exact step for jerk.
+let phaseStart = 0;
+const paths = strips.map(s => `M${x0} ${f1(s.Y(0))}`);
+p.phases.forEach((duration, index) => {
+  if (!duration) return;
+  const start = p.starts[index]!;
+  const end = p.starts[index + 1]!;
+  const midpoint = f1(X(phaseStart + duration / 2));
+  phaseStart += duration;
+  const endX = f1(X(phaseStart));
+  paths[0] += `Q${midpoint} ${f1(strips[0]!.Y(start.v + start.a * duration / 2))} ${endX} ${f1(strips[0]!.Y(end.v))}`;
+  paths[1] += `L${endX} ${f1(strips[1]!.Y(end.a))}`;
+  paths[2] += `V${f1(strips[2]!.Y(Math.sign(p.jerks[index]!)))}H${endX}`;
 });
+paths[0] += `H${x1}`;
+paths[1] += `H${x1}`;
+paths[2] += `V${f1(strips[2]!.Y(0))}H${x1}`;
 const ramp = { x0: X(0), x1: X(p.ramp), y: strips[2]!.top - 3 };
 ---
 <svg viewBox="0 0 440 200" role="img" aria-labelledby={labelledby}>

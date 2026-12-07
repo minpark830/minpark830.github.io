@@ -1,0 +1,149 @@
+---
+import Base from '../../layouts/Base.astro';
+import { site } from '../../data/site';
+import { benchmark } from '../../../robotics/benchmark';
+import '../../styles/circuit-lab.css';
+
+const data = benchmark();
+const closure = data.planning[1]!;
+const combined = data.localization[3]!.result;
+const formatted = (metres: number) => metres.toFixed(2) + ' m';
+const source = site.repo + '/tree/main/robotics';
+const replay = JSON.stringify({ localization: data.localization, planning: data.planning }, (_, value: unknown) =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.round(value * 10000) / 10000 : value);
+---
+
+<Base title={`Warehouse robotics lab | ${site.name}`}
+  description="Two interactive warehouse robot simulations. Compare A* and Dijkstra after an aisle closes, and replay differential-drive localization under wheel slip and bad pose fixes."
+  ogType="article" sheet={{ n: null, of: 0, title: 'Warehouse robotics lab' }}>
+  <article class="circuit-page wrap warehouse">
+    <header class="circuit-hero">
+      <a href="/?for=robotics#projects">Robotics projects</a>
+      <h1>Warehouse robotics lab</h1>
+      <p>Follow a delivery robot through two engineering problems. Find a new route when an aisle closes, then compare how four estimators handle bad sensor data.</p>
+      <nav aria-label="Robotics case studies">
+        <a class="btn" href="#route-planning">Route planning</a>
+        <a class="btn" href="#localization">Sensor fusion</a>
+      </nav>
+    </header>
+
+    <section class="circuit-project" id="route-planning" aria-labelledby="route-title">
+      <header class="circuit-heading">
+        <h2 id="route-title">Replanning around a blocked aisle</h2>
+        <p>A* and Dijkstra plan across the same occupancy grid. The robot reaches a checkpoint before a simulated aisle closure triggers replanning.</p>
+      </header>
+      <div class="study-demo">
+        <div class="study-visual">
+          <figure class="circuit-graph">
+            <figcaption>Warehouse occupancy, robot clearance and planned route</figcaption>
+            <canvas id="warehouse-map" class="warehouse-map" role="img" aria-label="A warehouse map with shelves, inflated keep-out cells, a start, goal, and any reachable route. Numeric route results follow."></canvas>
+            <p class="circuit-key"><span class="nominal">New route</span><span class="rack">Shelves / closures</span><span class="clearance">Clearance</span><span class="marker">Original route</span></p>
+          </figure>
+        </div>
+        <div class="circuit-model study-controls">
+          <h3>Change the map</h3>
+          <div class="circuit-select">
+            <label for="warehouse-case">Warehouse scenario</label>
+            <select id="warehouse-case">
+              {data.planning.map(({ id, label }) => <option value={id} selected={id === 'closure'}>{label}</option>)}
+            </select>
+          </div>
+          <div class="circuit-select">
+            <label for="warehouse-search">Show expanded cells for</label>
+            <select id="warehouse-search"><option value="astar">A*</option><option value="dijkstra">Dijkstra</option></select>
+          </div>
+          <dl class="circuit-readouts" aria-live="polite">
+            <div><dt>Route</dt><dd id="warehouse-distance">{closure.metres?.toFixed(1)} m</dd></div>
+            <div><dt>A* expanded cells</dt><dd id="warehouse-a-count">{closure.astar.expanded.length}</dd></div>
+            <div><dt>Dijkstra expanded cells</dt><dd id="warehouse-d-count">{closure.dijkstra.expanded.length}</dd></div>
+          </dl>
+          <p class="model-limit">Teal shading shows cells expanded by the selected algorithm. A and B mark the route start and goal. The dashed route shows the original plan after a closure.</p>
+        </div>
+      </div>
+      <div class="circuit-method">
+        <div><h3>Clearance and failure handling</h3><p>Inflate shelves and map borders by one 0.4 m cell. Both searches use four-connected moves. When the map is sealed, the planner returns no route and the demo displays a hold.</p></div>
+        <div><h3>Compare equal-cost paths</h3><p>After the aisle closes, both methods find a {closure.metres?.toFixed(1)} m route from the checkpoint. A* expands {closure.astar.expanded.length} cells against {closure.dijkstra.expanded.length} for Dijkstra. The grid assumes a known map and leaves braking and local obstacle avoidance to a separate controller.</p></div>
+      </div>
+    </section>
+
+    <section class="circuit-project" id="localization" aria-labelledby="loc-title">
+      <header class="circuit-heading">
+        <h2 id="loc-title">Keeping the robot localized through sensor faults</h2>
+        <p>Replay differential-drive odometry, two encoder-based EKFs, and a gyro-aided EKF on identical simulated encoder and absolute pose inputs.</p>
+      </header>
+      <div class="study-demo">
+        <div class="study-visual">
+          <figure class="circuit-graph">
+            <figcaption>Ground truth and estimated trajectories in the floor plane (metres)</figcaption>
+            <canvas id="localization-map" class="warehouse-map" role="img" aria-label="Trajectory comparison with a ground truth path, the selected baseline, and the gyro-aided estimate. Position error is listed below."></canvas>
+            <p class="circuit-key"><span class="reference">Ground truth</span><span class="marker">Selected baseline</span><span class="nominal">Gyro-aided EKF</span></p>
+          </figure>
+        </div>
+        <div class="circuit-model study-controls">
+          <h3>Replay sensor faults</h3>
+          <div class="circuit-select">
+            <label for="localization-case">Sensor scenario</label>
+            <select id="localization-case">
+              {data.localization.map(({ id, label }) => <option value={id} selected={id === 'combined'}>{label}</option>)}
+            </select>
+          </div>
+          <div class="circuit-select">
+            <label for="localization-baseline">Compare with</label>
+            <select id="localization-baseline">
+              <option value="wheel">Wheel odometry</option><option value="ungated">Ungated EKF</option><option value="gated">Fixed-noise gated EKF</option>
+            </select>
+          </div>
+          <div class="circuit-controls">
+            <label for="localization-time">Replay time</label>
+            <output id="localization-clock" for="localization-time">40.0 s</output>
+            <input id="localization-time" type="range" min="0" max="40" step=".2" value="40" />
+          </div>
+          <dl class="circuit-readouts">
+            <div><dt>Baseline error</dt><dd id="localization-baseline-error">—</dd></div>
+            <div><dt>Gyro-aided error</dt><dd id="localization-adaptive-error">—</dd></div>
+            <div><dt>Last pose fix</dt><dd id="localization-fix">—</dd></div>
+          </dl>
+          <p class="model-limit">Circles mark the selected time. Crosses mark injected bad fixes. Absolute pose fixes are unavailable from 12 s through 21 s.</p>
+        </div>
+      </div>
+
+      <div class="study-table" role="region" aria-label="Localization benchmark results" tabindex="0">
+        <table>
+          <caption>Position RMSE in metres across {data.seeds.length} seeds and 400 poses per run in each scenario</caption>
+          <thead><tr><th scope="col">Sensor scenario</th><th scope="col">Wheel odometry</th><th scope="col">Ungated EKF</th><th scope="col">Fixed gate</th><th scope="col">Gyro-aided gate</th></tr></thead>
+          <tbody>{data.localization.map(({ label, result }) => (
+            <tr><th scope="row">{label}</th><td>{formatted(result.rmse.wheel)}</td><td>{formatted(result.rmse.ungated)}</td><td>{formatted(result.rmse.gated)}</td><td>{formatted(result.rmse.adaptive)}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <div class="circuit-method">
+        <div><h3>Reject outliers without locking out good fixes</h3><p>With slip and corrupted fixes, the fixed-noise filter rejected {combined.rejectedClean} of {combined.clean} valid fixes. The gyro-aided variant rejected {combined.adaptiveRejectedCorrupt} of {combined.corrupt} injected outliers and accepted all {combined.clean} valid fixes. It blends the gyro into yaw prediction and increases uncertainty when the gyro and encoder disagree.</p></div>
+        <div><h3>Stress the extra sensor</h3><p>Biasing the gyro during the pose-fix outage raises gyro-aided RMSE from {formatted(combined.rmse.adaptive)} to {formatted(data.localization[4]!.result.rmse.adaptive)}. These are controlled simulation results with a known starting pose. The models have no hardware or field validation.</p></div>
+      </div>
+      <p class="circuit-resources"><a href={source}>Inspect source and reproduce the benchmarks</a></p>
+    </section>
+  </article>
+</Base>
+
+<script is:inline id="warehouse-replay-data" type="application/json" set:html={replay.replaceAll('<', '\\u003c')}></script>
+<script>
+  import '../../scripts/warehouse-replay';
+</script>
+
+<style>
+  .study-demo { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(12px, 2.5vw, 22px); }
+  .study-visual { min-width: 0; }
+  .study-visual .circuit-graph { margin: 0; }
+  .circuit-key .rack::before { background: #657785; }
+  .circuit-key .clearance::before { background: #334b5b; border: 1px solid #9ecaff; }
+  .circuit-graph canvas.warehouse-map { height: auto; aspect-ratio: 8 / 5; }
+  .study-controls .circuit-select { margin-block: 9px; }
+  .study-controls .circuit-select select { max-width: 100%; }
+  .study-table { overflow: auto; margin-top: 19px; }
+  .study-table table { width: 100%; border-collapse: collapse; font-size: .94rem; }
+  .study-table caption { text-align: left; color: var(--fg-2); padding-bottom: 8px; }
+  .study-table :is(th,td) { text-align: left; border-bottom: 1px solid var(--rule); padding: 8px; }
+  .study-table thead { background: var(--bg-2); }
+  .study-table td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  @media (max-width: 760px) { .study-demo { grid-template-columns: minmax(0, 1fr); } }
+</style>

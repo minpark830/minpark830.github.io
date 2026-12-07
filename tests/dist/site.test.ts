@@ -54,6 +54,7 @@ describe('the built site', () => {
       '/projects/servo/',
       '/projects/swarm/',
       '/pump-leakage/',
+      '/robotics/warehouse/',
     ]);
   });
 
