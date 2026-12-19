@@ -106,9 +106,8 @@ separately.
 ## Design notes
 
 - The home page opens on Spectra-128, a four-layer RGB display design drawn
-  live with WebGL 2 from its KiCad file. The wave control uses the same synthetic frames as the RP2040 firmware. Visitors can drag it, and the
-  Exploded view lifts its copper, silkscreen, and parts apart with each layer
-  named. A still image photographed from the same renderer shows first, and it
+  live with WebGL 2 from its KiCad file. The wave control uses the same synthetic frames as the RP2040 firmware. Choose **Explode** to separate the four copper layers and three groups of parts. Drag to rotate, adjust the two sliders independently or select any group to see it on its own. [Open the stack directly](https://minpark830.github.io/hardware/spectra/#stack).
+  A still image photographed from the same renderer shows first, and it
   stays in place in browsers without WebGL. The live board starts on hover, keyboard focus, touch or wave input. See [the board notes](circuit-projects/spectra/README.md) for verification and limitations.
 - One typeface, Archivo, with weight and width axes. The name and section
   headings are set wide; text stays at normal width.
@@ -142,6 +141,6 @@ node design-assets/board-stills.mjs            # photographs the live board for 
 ```
 
 `board-mesh.mjs` reads the `.kicad_pcb` file directly (no KiCad install
-needed) and bakes the parts' shadows into the mesh. Silkscreen text uses the
+needed). It uses saved copper fills from both ground planes and the 5 V plane. Refill and save after routing edits before rebuilding the mesh or exporting Gerbers. Silkscreen text uses the
 stroke font KiCad itself draws with (`design-assets/newstroke-ascii.json`,
 from KiCad's NewStroke font, SIL Open Font License).

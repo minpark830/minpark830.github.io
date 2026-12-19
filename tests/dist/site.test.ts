@@ -152,7 +152,14 @@ describe('the built site', () => {
     // their shared WebGL renderer (about 3.5 KB, cached across the four pages).
     // Each page loads only its own scripts, which the next test holds to 14 KB.
     expect(js).toBeLessThan(48_000);
-    expect(css).toBeLessThan(14_000);
+    // The two Spectra views now share a separate sheet for the 3D controls.
+    // Limit the combined site CSS and the actual stylesheets on every page.
+    expect(css).toBeLessThan(15_000);
+    for (const [file,source] of html) {
+      const sheets = new Set(attr(source,'href').filter(path=>path.endsWith('.css')));
+      const bytes = [...sheets].reduce((sum,path)=>sum+gz(join(DIST,path)),0);
+      expect(bytes, urlOf(file)).toBeLessThan(9_000);
+    }
     expect(home).toBeLessThan(24_000);
   });
 

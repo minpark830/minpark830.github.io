@@ -4,7 +4,7 @@ import { spectrum } from '../lib/spectra';
  * design-assets/board-mesh.mjs builds out of the board's KiCad file.
  *
  * The board briefly turns on first view, turns when dragged, and pulls
- * apart into its layers when the "Exploded" view is chosen. Without WebGL, or
+ * apart into its layers when the "Explode" view is chosen. Without WebGL, or
  * if the mesh fails to load, the still render underneath stays in place.
  */
 
@@ -16,6 +16,7 @@ interface Mesh {
   meta: Uint8Array;
   indices: Uint32Array;
   map: Uint8Array;
+  copper: Uint8Array;
   mapW: number;
   mapH: number;
   /** board size in mm */
@@ -23,8 +24,7 @@ interface Mesh {
   h: number;
 }
 
-/** How far each layer moves, in mm, in the exploded view: back, power, ground and core, signals, silk, parts. */
-const LIFT = [-67, -42, -17, 8, 33, 62];
+// Exaggerated spacing for inspection, in the same order as the mesh generator.
 const THICKNESS = 1.6;
 /** the key light, in the board frame; the baked shadow map assumes the same direction */
 const KEY: Vec3 = norm([-0.42, 0.52, 0.74]);
@@ -85,7 +85,7 @@ async function loadMesh(url: string): Promise<Mesh> {
   if (!res.ok || !res.body) throw new Error(`${url}: ${res.status}`);
   const buf = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const head = new DataView(buf, 0, 32);
-  if (String.fromCharCode(...new Uint8Array(buf, 0, 4)) !== 'PCB2') throw new Error('not a board mesh');
+  if (String.fromCharCode(...new Uint8Array(buf, 0, 4)) !== 'PCB3') throw new Error('not a board mesh');
   const nv = head.getUint32(4, true);
   const ni = head.getUint32(8, true);
   const mapW = head.getUint32(12, true);
@@ -102,6 +102,7 @@ async function loadMesh(url: string): Promise<Mesh> {
   return {
     positions, meta,
     indices: new Uint32Array(buf.slice(iOff, iOff + ni * 4)),
+    copper: new Uint8Array(buf, iOff + ni*4 + mapW*mapH*2, mapW*mapH*12),
     map: new Uint8Array(buf, iOff + ni * 4, mapW * mapH * 2),
     mapW, mapH,
     w: head.getFloat32(20, true),
@@ -111,25 +112,29 @@ async function loadMesh(url: string): Promise<Mesh> {
 
 const VS = `#version 300 es
 in vec3 aPos; in vec2 aMeta;
-uniform mat4 uVP; uniform float uExplode; uniform float uLift[6];
+uniform mat4 uVP; uniform float uLift[7]; uniform int uFocus;
 out vec3 vPos; out vec3 vBoard; flat out int vMat; flat out int vLayer; out float vAo;
 void main() {
   int layer = int(aMeta.x) / 16;
   vMat = int(aMeta.x) - layer * 16; vLayer = layer; vAo = aMeta.y / 255.0;
   vBoard = aPos / 300.0;
-  vPos = vBoard + vec3(0.0, 0.0, uLift[layer] * uExplode);
-  gl_Position = uVP * vec4(vPos, 1.0);
+  vPos = vBoard + vec3(0.0, 0.0, uLift[layer]);
+  gl_Position = (uFocus<0 || layer==uFocus)
+    ? uVP * vec4(vPos, 1.0) : vec4(2.,2.,2.,1.);
 }`;
 
+// A soft overhead box light and a darker floor give reflections in metal.
+// KiCad zone masks are stored in B.Cu, In2.Cu, In1.Cu order.
+// Pixel centres match D1 … D128 on the PCB. Nearby surfaces pick up some
+// light from each package. Keep it on the components as the board opens.
 const FS = `#version 300 es
 precision highp float;
 in vec3 vPos; in vec3 vBoard; flat in int vMat; flat in int vLayer; in float vAo;
 uniform vec3 uEye; uniform vec3 uKey; uniform vec3 uFill; uniform vec2 uSize; uniform float uExplode;
 uniform vec3 uBase[16]; uniform vec2 uFinish[16]; uniform float uBars[16];
-uniform sampler2D uShade;
+uniform sampler2D uShade; uniform sampler2D uCopper;
 out vec4 frag;
 vec3 studio(vec3 r) {
-  // a soft overhead box light and a darker floor, for reflections in metal
   float box = smoothstep(0.55, 0.9, r.z) * (0.6 + 0.4 * smoothstep(-0.2, 0.6, dot(r.xy, normalize(uKey.xy))));
   return mix(vec3(0.08), vec3(0.75), smoothstep(-0.3, 0.7, r.z)) + 2.2 * box;
 }
@@ -138,11 +143,17 @@ void main() {
   vec3 v = normalize(uEye - vPos);
   if (dot(n, v) < 0.0) n = -n;
   vec3 base = uBase[vMat];
-  if (vLayer==4) base=mix(base,vec3(.17,.25,.34),uExplode);
-  if (vLayer==2 && vMat==1) base=mix(base,vec3(.017,.10,.14),uExplode);
+  if (vLayer<3 && vMat==1) {
+    vec3 pours=texture(uCopper, vBoard.xy/uSize+.5).rgb;
+    vec3 color = vLayer==2 ? vec3(.008,.235,.242)
+               : vLayer==1 ? vec3(.83,.355,.044) : vec3(.047,.105,.21);
+    base=mix(vec3(.015,.018,.028),color,pours[vLayer]);
+  }
+  if (vLayer==3 && vMat==2) base=mix(base,vec3(.38,.184,.054),uExplode);
+  if (vLayer<3 && vMat==2) base=vec3(.61,.33,.12);
   float metal = uFinish[vMat].x, shine = uFinish[vMat].y;
   float key = 1.0, sky = vAo;
-  if (vLayer < 5 && n.z > 0.9 && vBoard.z > -0.01 && vBoard.z < 0.06) {
+  if (vLayer == 3 && n.z > 0.9 && vBoard.z > -0.01 && vBoard.z < 0.06) {
     vec2 s = texture(uShade, vBoard.xy / uSize + 0.5).rg;
     key = mix(s.r, 1.0, uExplode); sky = mix(s.g, 1.0, uExplode);
   }
@@ -160,13 +171,11 @@ void main() {
     col = base * (amb + diff * 1.05 + fill) + vec3(0.05 + 0.18 * fres) * spec * key + 0.03 * fres * sky
       + vec3(0.03) * pow(max(dot(n, h), 0.0), 5.0) * key;
   }
-  // Pixel centres match D1 … D128 on the PCB. Nearby surfaces pick up some
-  // light from each package. Keep it on the components as the board opens.
   vec2 grid = (vBoard.xy - vec2(-27.5,36.0)) / vec2(8.,-10.);
   ivec2 cell = ivec2(clamp(floor(grid+.5),vec2(0.),vec2(15.,7.)));
   vec2 local = (grid-vec2(cell))*vec2(8.,10.);
   float d = length(local);
-  if (d<6.0 && vLayer >= 2) {
+  if (d<6.0 && vLayer >= 3) {
     bool on = uBars[cell.x] >= float(8-cell.y);
     vec3 hues[8] = vec3[8](vec3(1.,.028,.003), vec3(1.,.14,.005),
       vec3(1.,.54,.007),vec3(.11,1.,.20),vec3(.0,1.,.70),vec3(.0,.75,1.),
@@ -257,16 +266,25 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
   gl.bindVertexArray(null);
 
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-  const tex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, mesh.mapW, mesh.mapH, 0, gl.RG, gl.UNSIGNED_BYTE, mesh.map);
-  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) {
-    gl.texParameteri(gl.TEXTURE_2D, k, v);
+  // Bind shadow and zone maps to distinct units. A missing copper texture
+  // silently samples black on all three planes in WebGL.
+  for (const [unit,format,channels,size,pixels] of [
+    [gl.TEXTURE0, gl.RG8, gl.RG, 1, mesh.map],
+    [gl.TEXTURE1, gl.RGB8, gl.RGB, 2, mesh.copper],
+  ] as const) {
+    gl.activeTexture(unit);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D, 0, format, mesh.mapW*size, mesh.mapH*size, 0, channels, gl.UNSIGNED_BYTE, pixels);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    for (const edge of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,edge,gl.CLAMP_TO_EDGE);
   }
 
   const u = (p: WebGLProgram, name: string) => gl.getUniformLocation(p, name);
   gl.useProgram(prog);
-  gl.uniform1fv(u(prog, 'uLift'), LIFT);
+  gl.uniform1i(u(prog,'uCopper'),1);
+  const uLift = u(prog,'uLift');
+  const uFocus = u(prog,'uFocus');
   gl.uniform3fv(u(prog, 'uKey'), KEY);
   gl.uniform3fv(u(prog, 'uFill'), FILL);
   gl.uniform2f(u(prog, 'uSize'), mesh.w, mesh.h);
@@ -287,8 +305,22 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
 
   // ---- view state ----
   const view = { yaw: -119, pitch: 46, explode: 0, target: 0, sway: !still.matches, t0: performance.now() };
-  const labels = [...root.querySelectorAll<HTMLElement>('[data-layer]')];
-  let vp: Mat4 = new Float32Array(16);
+  const labels = [...root.querySelectorAll<HTMLButtonElement>('[data-layer]')];
+  const gap = root.querySelector<HTMLInputElement>('#board-gap')!;
+  const lift = root.querySelector<HTMLInputElement>('#part-gap')!;
+  const message = root.querySelector<HTMLElement>('.inspection')!;
+  const railBox = root.querySelector<HTMLElement>('.rail')!;
+  let focus = -1;
+  // Tight bounds for the isolated controller, RGB array or chip passives.
+  const bounds = Array.from({length:7}, () => [Infinity,-Infinity,Infinity,-Infinity,Infinity,-Infinity]);
+  for(let i=0;i<mesh.meta.length/2;i++) {
+    const box = bounds[mesh.meta[i*2]! >> 4]!;
+    for(let j=0;j<3;j++) {
+      const point = mesh.positions[i*3+j]! / 300;
+      box[j*2] = Math.min(box[j*2]!,point);
+      box[j*2+1] = Math.max(box[j*2+1]!,point);
+    }
+  }
 
   function frame(now: number): void {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -301,26 +333,33 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
     const yaw = view.yaw + (view.sway ? 12 * Math.sin(Math.PI * Math.min(1, (now - view.t0) / 2400)) : 0);
     const e = view.explode;
     const ease = e * e * (3 - 2 * e);
-    const a = (yaw * Math.PI) / 180;
-    const p = ((view.pitch * (1 - ease) + 23 * ease) * Math.PI) / 180;
-    const aspect = w / h;
-    const dist = 430 + 145 * ease;
-    const target: Vec3 = [0,0,0];
+    const solo = focus !== -1;
+    const layers = solo ? 0 : ease * gap.valueAsNumber/100;
+    const parts = solo ? 0 : ease * lift.valueAsNumber/100;
+    const spread = Math.max(layers,parts);
+    const z = [0,36*layers,72*layers,108*layers];
+    for (const travel of [32,57,82]) z.push(z[3]!+travel*parts);
+    const a = ((yaw + spread*10) * Math.PI) / 180;
+    const p = (view.pitch * (1-.62*spread) * Math.PI) / 180;
+    const aspect = w/h;
+    const dist = 430 + 145*spread;
+    const box = bounds[focus] ?? [-mesh.w/2,mesh.w/2,-mesh.h/2,mesh.h/2,-3,11+z[6]!];
+    const target: Vec3 = [(box[0]!+box[1]!)/2,(box[2]!+box[3]!)/2,(box[4]!+box[5]!)/2];
     const eye: Vec3 = [target[0] + dist * Math.cos(p) * Math.cos(a), target[1] + dist * Math.cos(p) * Math.sin(a), target[2] + dist * Math.sin(p)];
-    vp = mul(perspective((24 * Math.PI) / 180, aspect, 80, 1200), lookAt(eye, target, [0, 0, 1]));
+    const vp = mul(perspective((24 * Math.PI) / 180, aspect, 80, 1200), lookAt(eye, target, [0, 0, 1]));
 
     // Fit the eight corners in clip space. Include the header pins, can tops,
     // and the increasing gap between the ground plane and components.
     let left = 1, right = -1, top = -1, bottom = 1;
-    for (const x of [-mesh.w/2, mesh.w/2]) for (const y of [-mesh.h/2, mesh.h/2]) {
-      for (const z of [-3+LIFT[0]!*ease, 11+LIFT[5]!*ease]) {
+    for (const x of [box[0]!,box[1]!]) for (const y of [box[2]!,box[3]!]) {
+      for (const z of [box[4]!,box[5]!]) {
         const dot = (i: number) => vp[i]! * x + vp[i+4]! * y + vp[i+8]! * z + vp[i+12]!;
         const u = dot(0)/dot(3), v = dot(1)/dot(3);
         left = Math.min(left,u); right = Math.max(right,u);
         top = Math.max(top,v); bottom = Math.min(bottom,v);
       }
     }
-    const rail = ease * Math.min(.31, 100*dpr/w);
+    const rail = ease * Math.min(.4, (railBox.offsetWidth+6)*dpr/w);
     const zoom = 2 * Math.min((.935-rail)/(right-left), .866/(top-bottom));
     for (let i=0; i<16; i+=4) {
       vp[i] = zoom * vp[i]! - (zoom*(right+left)/2 + rail) * vp[i+3]!;
@@ -331,12 +370,12 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
     gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);
 
     // the floor shadow first, blended over the page, without writing depth
-    const floor = -THICKNESS - 11 + LIFT[0]! * ease;
+    const floor = -THICKNESS - 11;
     gl!.useProgram(shadowProg);
     gl!.uniformMatrix4fv(sVP, false, vp);
     gl!.uniform1f(sZ, floor);
     gl!.uniform2f(u(shadowProg, 'uShift'), (-KEY[0] / KEY[2]) * 11, (-KEY[1] / KEY[2]) * 11);
-    gl!.uniform1f(sFade, 1 - 0.55 * ease);
+    gl!.uniform1f(sFade, solo && focus>=4 ? 0 : 1 - 0.55 * spread);
     gl!.enable(gl!.BLEND);
     gl!.blendFunc(gl!.ONE, gl!.ONE_MINUS_SRC_ALPHA);
     gl!.depthMask(false);
@@ -349,23 +388,20 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
     gl!.uniformMatrix4fv(uVP, false, vp);
     gl!.uniform3fv(uEye, eye);
     gl!.uniform1fv(uBars, spectrum(phase.valueAsNumber));
-    gl!.uniform1f(uExplode, ease);
+    gl!.uniform1fv(uLift, z);
+    gl!.uniform1i(uFocus, focus);
+    gl!.uniform1f(uExplode, solo ? 1 : parts);
     gl!.bindVertexArray(vao);
     gl!.drawElements(gl!.TRIANGLES, mesh.indices.length, gl!.UNSIGNED_INT, 0);
-
-
   }
 
-  /** Keep labels outside the component stack. */
-  function placeLabels(show: boolean): void {
+  function inspect(group: number): void {
+    focus = group;
+    root.dataset['focus'] = String(group);
     for (const el of labels) {
-      el.toggleAttribute('data-shown', show);
-      if (!show) continue;
-      const layer = Number(el.dataset['layer']);
-      const z = (layer === 5 ? 4 : layer === 0 ? -THICKNESS : 0) + LIFT[layer]!;
-      // Keep a stable label rail while the board rotates.
-      el.style.right = '1%';
-      el.style.top = (50 - z * .39) + '%';
+      const selected = Number(el.dataset['layer']) === group;
+      el.setAttribute('aria-pressed', String(selected));
+      if (selected) message.textContent = el.title;
     }
   }
 
@@ -413,7 +449,6 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
     drag = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
     canvas.setPointerCapture(ev.pointerId);
     stopSway();
-    root.dataset['dragged'] = '';
   });
   canvas.addEventListener('pointermove', (ev) => {
     if (!drag || ev.pointerId !== drag.id) return;
@@ -429,6 +464,8 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
 
   const reset = () => {
     view.sway = false;
+    inspect(-1);
+    gap.value = lift.value = '100';
     view.yaw = -119;
     view.pitch = 46;
     wake();
@@ -453,21 +490,48 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
   const radios = [...root.querySelectorAll<HTMLInputElement>('input[name="pcb-view"]')];
   const choose = () => {
     last = performance.now();
-    view.target = radios.find((r) => r.checked)?.value === 'layers' ? 1 : 0;
-    placeLabels(view.target === 1);
+    view.target = radios.find(r => r.checked)?.value === 'layers' ? 1 : 0;
+    if (view.target && !gap.valueAsNumber && !lift.valueAsNumber) gap.value = lift.value = '100';
+    inspect(-1);
     wake();
   };
-  radios.forEach((r) => r.addEventListener('change', () => {
+  for (const el of labels) {
+    el.disabled = false;
+    el.addEventListener('click', () => {
+      stopSway();
+      const next = Number(el.dataset['layer']);
+      inspect(next === focus ? -1 : next);
+      wake();
+    });
+  }
+  for (const el of [gap, lift]) {
+    el.disabled = false;
+    el.addEventListener('input', () => {
+      stopSway();
+      inspect(-1);
+      view.explode = view.target;
+      wake();
+    });
+  }
+  radios.forEach(r => r.addEventListener('change', () => {
     stopSway();
     choose();
   }));
   choose();
-  view.explode = view.target;
+  if (still.matches || root.parentElement!.hasAttribute('data-detail')) view.explode = view.target;
+  if (view.target) view.sway = false;
 
   frame(performance.now());
   root.dataset['live'] = '';
   // If the GPU context is lost (a phone reclaiming memory), go back to the
   // rendered still rather than leaving an empty stage.
-  canvas.addEventListener('webglcontextlost', () => { view.sway = false; cancelAnimationFrame(raf); delete root.dataset['live']; }, { once: true });
+  canvas.addEventListener('webglcontextlost', () => {
+    view.sway = false;
+    cancelAnimationFrame(raf);
+    inspect(-1);
+    for(const el of [...labels,gap,lift]) el.disabled = true;
+    delete root.dataset['live'];
+    root.dataset['unavailable'] = '';
+  }, { once:true });
   wake();
 }

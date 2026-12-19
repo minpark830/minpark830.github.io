@@ -4,18 +4,20 @@
  *   node design-assets/board-mesh.mjs [board-name]
  *
  * Reads circuit-projects/<board>/<board>.kicad_pcb directly (no KiCad needed)
- * and writes public/assets/showcase/<board>.mesh: the outline, both copper
+ * and writes public/assets/showcase/<board>.mesh: the outline, four copper
  * layers, pads, vias, and silkscreen exactly where the layout puts them, plus
  * simplified bodies for each package and a baked shadow map. The output is
  * committed, so the site build does not run this script.
  *
  * File layout (little-endian, then gzipped):
- *   u32 magic 'PCB2', u32 vertex count, u32 index count, u32 map width, u32 map height
+ *   u32 magic 'PCB3', u32 vertex count, u32 index count, u32 map width, u32 map height
  *   f32 board width (mm), f32 board height (mm), f32 units per mm
  *   vertices: i16 x, i16 y, i16 z, u8 material | layer << 4, u8 occlusion
  *   indices:  u32 each
+ *   plane masks follow the shadow map at 2x width and height (RGB = L4, L3, L2)
  *   shadow map: u8 key-light visibility, u8 sky visibility per texel
  */
+import sharp from 'sharp';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
@@ -53,7 +55,7 @@ const layerOf = (node) => one(node, 'layer')?.[1];
 
 // ---------- materials and layers ----------
 export const MAT = { fr4: 0, mask: 1, trace: 2, copper: 3, gold: 4, silk: 5, plastic: 6, chip: 7, tin: 8, ceramic: 9, hole: 10, mark: 11, lens: 12, led: 13, pico: 14, jack: 15, power: 4 };
-const LAYER = { back: 0, power: 1, core: 2, front: 3, silk: 4, parts: 5 };
+const LAYER = { back: 0, power: 1, ground: 2, front: 3, silk: 3, passives: 4, pixels: 5, control: 6 };
 const UNITS = 300; // per mm
 
 const verts = []; // [x, y, z, mat, layer, ao]
@@ -132,18 +134,19 @@ const place = (fp, [lx, ly]) => {
 const Z = { trace: 0.012, silk: 0.022, pad: 0.032 };
 const occluders = []; // boxes that cast shadows: {cx, cy, w, h, deg, z0, z1}
 
-// The PCB export uses a six-part exploded stack. The two inner layers
-// represent the extent of their pours, with the dielectric carried by In1.
-const outline = all(board,'gr_line').filter(l => layerOf(l)==='Edge.Cuts').map(l=>P(nums(l,'start')));
-prism(outline,-T,0,MAT.mask,MAT.fr4,LAYER.core);
-for (const [layer,z,mat] of [[LAYER.back,-T-.1,MAT.copper],[LAYER.power,-1.1,MAT.power],[LAYER.core,-.5,MAT.trace]]) {
-  flat(outline.map(([x,y])=>[x*.989,y*.977]),z,mat,layer);
+// KiCad saves items in UUID order. Reconstruct this convex outline in winding order.
+const outline = edges.map(l=>P(nums(l,'start'))).sort((a,b)=>Math.atan2(a[1],a[0])-Math.atan2(b[1],b[0]));
+// Split the 1.6 mm body into four illustrative slices. Each slice owns a copper
+// layer. Keep the top mask, silkscreen and pads together on the signal layer.
+const heights = [-T+.04,-1.1,-.5,0];
+for (let i=0;i<4;i++) {
+  prism(outline,heights[i-1]??-T,heights[i],MAT.mask,MAT.fr4,i);
 }
 for (const g of all(board,'gr_circle')) {
   const [x,y] = P(nums(g,'center'));
   const r = Math.abs(P(nums(g,'end'))[0]-x);
   if(layerOf(g)==='Edge.Cuts'){
-    for(const [layer,z] of [[LAYER.back,-T-.08],[LAYER.power,-1.08],[LAYER.core,.012]]) flat(circle(x,y,r),z,MAT.hole,layer);
+    heights.forEach((z,i)=>flat(circle(x,y,r),z+.012,MAT.hole,i));
   } else band(circle(x,y,r+.11),circle(x,y,r-.11),Z.silk,MAT.silk,LAYER.silk);
 }
 for (const line of all(board,'gr_line').filter(l=>layerOf(l)==='F.SilkS')) {
@@ -159,10 +162,9 @@ for (const v of all(board, 'via')) {
   const [cx, cy] = P(nums(v, 'at'));
   const [size] = nums(v, 'size');
   const [drill] = nums(v, 'drill');
-  // Show through vias and antipads on each plane in the separated view.
-  const power = one(v,'net')[1]==='/LED_5V';
-  for (const [layer,z,isPower] of [[LAYER.back,-T-.07,false],[LAYER.power,-1.06,true],[LAYER.core,.016,false]]) {
-    flat(circle(cx,cy,power === isPower ? .29 : .58,8),z,MAT.hole,layer);
+  for (let i=0;i<3;i++) {
+    flat(circle(cx,cy,size/2,8),heights[i]+.012,MAT.trace,i);
+    flat(circle(cx,cy,drill/2,8),heights[i]+.02,MAT.hole,i);
   }
   band(circle(cx, cy, size / 2, 14), circle(cx, cy, drill / 2, 14), Z.trace + 0.004, MAT.trace, LAYER.front);
   flat(circle(cx, cy, drill / 2, 14), Z.trace + 0.002, MAT.hole, LAYER.front);
@@ -200,8 +202,9 @@ for (const t of all(board, 'gr_text').filter((g) => layerOf(g) === 'F.SilkS')) {
 }
 
 // ---------- footprints: pads, outlines, reference text, and a body per package ----------
+let partLayer;
 const box = (cx, cy, w, h, deg, z0, z1, mat, cast = true, aoLow = 0.62) => {
-  prism(rect(cx, cy, w, h, deg), z0, z1, mat, mat, LAYER.parts, aoLow);
+  prism(rect(cx, cy, w, h, deg), z0, z1, mat, mat, partLayer, aoLow);
   if (cast) occluders.push({ cx, cy, w, h, deg, z0, z1 });
 };
 function chip(fp, length, width, height, body, cap) {
@@ -215,8 +218,8 @@ function chip(fp, length, width, height, body, cap) {
   }
 }
 // Dimensions in mm. Package bodies are illustrative, with pads and origins from KiCad.
-const partPrism = (pts,z0,z1,top,side=top)=>prism(pts,z0,z1,top,side,LAYER.parts,.57);
-const disc = (x,y,r,z,m)=>flat(circle(x,y,r,20),z,m,LAYER.parts);
+const partPrism = (pts,z0,z1,top,side=top)=>prism(pts,z0,z1,top,side,partLayer,.57);
+const disc = (x,y,r,z,m)=>flat(circle(x,y,r,20),z,m,partLayer);
 const bodies = {
   R0603: fp => chip(fp,1.6,.8,.5,MAT.chip,.3),
   C0603: fp => chip(fp,1.6,.8,.85,MAT.ceramic,.3),
@@ -242,18 +245,18 @@ const bodies = {
       box(x+s*4.81,py,.24,.43,0,.1,1.15,MAT.tin,false);
       box(x+s*5.38,py,1.18,.43,0,.05,.24,MAT.tin,false);
     }
-    text('AHCT245',[x,y],1,.135,90,LAYER.parts,2.59,MAT.mark);
+    text('AHCT245',[x,y],1,.135,90,partLayer,2.59,MAT.mark);
   },
   Bulk(fp){
     const [x,y]=place(fp,[0,0]);
     for(const dx of [-1.75,1.75])box(x+dx,y,.55,.55,0,-2.4,.9,MAT.tin,false);
     partPrism(circle(x,y,4,32),.25,10.2,MAT.chip);
     partPrism(circle(x,y,3.95,32),10.2,10.52,MAT.tin);
-    band(circle(x,y,4,32),circle(x,y,3.57,32),10.54,MAT.plastic,LAYER.parts);
+    band(circle(x,y,4,32),circle(x,y,3.57,32),10.54,MAT.plastic,partLayer);
     disc(x,y,3.25,10.56,MAT.tin);
-    for (const a of [35,-55])flat(rect(x,y,5.9,.17,a),10.61,MAT.mark,LAYER.parts);
+    for (const a of [35,-55])flat(rect(x,y,5.9,.17,a),10.61,MAT.mark,partLayer);
     for(let i=-3;i<3;i++){
-      const pt=(i,z)=>[x+4.02*Math.cos(i*.18),y+4.02*Math.sin(i*.18),z,MAT.tin,LAYER.parts];
+      const pt=(i,z)=>[x+4.02*Math.cos(i*.18),y+4.02*Math.sin(i*.18),z,MAT.tin,partLayer];
       quad(V(...pt(i,.42)),V(...pt(i+1,.42)),V(...pt(i+1,10)),V(...pt(i,10)));
     }
     occluders.push({cx:x,cy:y,w:7.3,h:7.3,z1:10.5});
@@ -264,7 +267,7 @@ const bodies = {
       box(x+d,y,4.99,8.1,0,.1,8.55,MAT.jack);
       partPrism(circle(x+d,y-.5,1.98),8.56,8.63,MAT.hole);
       partPrism(circle(x+d,y-.5,1.64),8.64,8.85,MAT.tin);
-      flat(rect(x+d,y-.5,3.2,.38,d*12),8.86,MAT.mark,LAYER.parts);
+      flat(rect(x+d,y-.5,3.2,.38,d*12),8.86,MAT.mark,partLayer);
       box(x+d,y+4.1,3.33,.18,0,1.2,5.8,MAT.hole,false);
       box(x+d,y+4.22,2.5,.15,0,1.7,2.45,MAT.gold,false);
       box(x+d,y,.95,.95,0,-3,.25,MAT.tin,false);
@@ -284,7 +287,7 @@ const bodies = {
     const block=(dx,dy,w,h,height,m,rot=0)=>box(x+dx,y+dy,w,h,rot,3.56,3.56+height,m,false);
     block(0,0,7.1,7.1,1.14,MAT.chip,45);
     disc(x-3.56,y,.22,4.73,MAT.silk);
-    text('RP2040',[x,y],.74,.11,45,LAYER.parts,4.73,MAT.mark);
+    text('RP2040',[x,y],.74,.11,45,partLayer,4.73,MAT.mark);
     for (let i=0;i<14;i++) for(const a of [45,135,225,315]){
       const [dx,dy]=rot([3.64,(i-6.5)*.45],a);
       block(dx,dy,.25,.21,.4,MAT.tin,a);
@@ -311,8 +314,8 @@ const bodies = {
       for(const s of [-1,1])block(dx+.65*s,dy,.33,.81,.79,MAT.tin);
     }
     for(const dx of [-2.54,0,2.54])disc(x+dx,y+23.9,.94,3.62,MAT.gold);
-    text('PICO',[x,y+17],1.9,.28,180,LAYER.parts,3.65);
-    text('SWD',[x,y+21],.87,.15,180,LAYER.parts,3.65);
+    text('PICO',[x,y+17],1.9,.28,180,partLayer,3.65);
+    text('SWD',[x,y+21],.87,.15,180,partLayer,3.65);
     occluders.push({cx:x,cy:y,w:21,h:51,z1:4.2});
   },
 };
@@ -336,7 +339,10 @@ for (const fp of all(board, 'footprint')) {
         ? hole.map(([hx, hy]) => { const [ux, uy] = rot([hx - cx, hy - cy], -pdeg); const k = (w / 2) / Math.max(Math.abs(ux), Math.abs(uy)); const [qx, qy] = rot([ux * k, uy * k], pdeg); return [cx + qx, cy + qy]; })
         : circle(cx, cy, w / 2, n);
       band(outer, hole, Z.pad, MAT.gold, LAYER.front);
-      band(outer, hole, -T - 0.04, MAT.gold, LAYER.back);
+      for (let i=0;i<3;i++) {
+        band(outer,hole,heights[i]+.024,MAT.gold,i);
+        flat(hole,heights[i]+.02,MAT.hole,i);
+      }
       flat(hole, Z.pad - 0.004, MAT.hole, LAYER.front);
     }
   }
@@ -349,6 +355,8 @@ for (const fp of all(board, 'footprint')) {
     const font = one(one(ref, 'effects'), 'font');
     text(ref[2], place(fp, [lx, ly]), nums(font, 'size')[1], nums(font, 'thickness')[0], tdeg);
   }
+  partLayer = pkg === 'Pixel' ? LAYER.pixels
+    : ['C0603','R0603'].includes(pkg) ? LAYER.passives : LAYER.control;
   if (bodies[pkg]) bodies[pkg](fp);
   else throw new Error(`No body for package ${pkg}`);
 }
@@ -374,9 +382,24 @@ for(const b of occluders) {
   }
 }
 
+// Rasterize the actual saved KiCad polygons (including clearances) on the same
+// board coordinates as the traces. Use 8 texels/mm, y up, for independent pours.
+const fills = Buffer.alloc(4*mapW*mapH*3);
+for (const [i,layer] of ['B.Cu','In2.Cu','In1.Cu'].entries()) {
+  const zones = all(board,'zone').filter(zone=>layerOf(zone)===layer);
+  const paths = zones.flatMap(zone=>all(zone,'filled_polygon')).map(poly=>{
+    const points=all(one(poly,'pts'),'xy').map(([,x,y])=>[Number(x)-x0,y1-Number(y)].join(','));
+    return '<polygon fill-rule="evenodd" points="'+points.join(' ')+'"/>';
+  });
+  if (!paths.length) throw new Error('Refill and save '+layer+' before generating the mesh');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${mapW*2}" height="${mapH*2}" viewBox="0 0 ${W} ${H}">${paths.join('')}</svg>`;
+  const alpha = await sharp(Buffer.from(svg)).ensureAlpha().extractChannel(3).raw().toBuffer();
+  for(let j=0;j<alpha.length;j++) fills[3*j+i]=alpha[j];
+}
+
 // ---------- write ----------
 const head = Buffer.alloc(32);
-head.write('PCB2', 0, 'latin1');
+head.write('PCB3', 0, 'latin1');
 head.writeUInt32LE(verts.length, 4);
 head.writeUInt32LE(indices.length, 8);
 head.writeUInt32LE(mapW, 12);
@@ -393,7 +416,7 @@ verts.forEach(([x, y, z, mat, layer, ao], k) => {
   vb.writeUInt8(Math.round(ao * 255), k * 8 + 7);
 });
 const ib = Buffer.from(new Uint32Array(indices).buffer);
-const raw = Buffer.concat([head, vb, ib, Buffer.from(map)]);
+const raw = Buffer.concat([head, vb, ib, Buffer.from(map),fills]);
 const out = join(ROOT, 'public', 'assets', 'showcase', `${name}.mesh`);
 const packed = gzipSync(raw, { level: 9 });
 writeFileSync(out, packed);

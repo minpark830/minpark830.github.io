@@ -17,10 +17,10 @@ const pcb = readFileSync('circuit-projects/spectra/spectra.kicad_pcb', 'utf8');
 
 describe('the board mesh', () => {
   it('has the expected header and exactly the bytes it declares', () => {
-    expect(raw.subarray(0, 4).toString('latin1')).toBe('PCB2');
+    expect(raw.subarray(0, 4).toString('latin1')).toBe('PCB3');
     expect(nv).toBeGreaterThan(65_535);
     expect(view.getFloat32(28, true)).toBe(300);
-    expect(raw.length).toBe(32 + nv * 8 + ni * 4 + mapW * mapH * 2);
+    expect(raw.length).toBe(32 + nv * 8 + ni * 4 + mapW * mapH * (2 + 3*4));
   });
 
   it('is the size of the KiCad board outline', () => {
@@ -48,12 +48,34 @@ describe('the board mesh', () => {
   });
 
   it('was built from the current layout, with its parts in place', () => {
-    // The mesh holds part bodies (layer 5) for the 288 footprints it was built from.
-    // A new footprint means the mesh needs rebuilding: node design-assets/board-mesh.mjs
-    const footprints = (pcb.match(/^\(footprint "/gm) ?? []).length;
-    const parts = Array.from({ length: nv }, (_, k) => view.getUint8(32 + k * 8 + 6) >> 4).filter((layer) => layer === 5).length;
+    const footprints = (pcb.match(/^\s*\(footprint "/gm) ?? []).length;
+    const counts = new Uint32Array(7);
+    for(let k=0;k<nv;k++) {
+      const layer=view.getUint8(32+k*8+6)>>4;
+      counts[layer]=(counts[layer]??0)+1;
+    }
     expect(footprints).toBe(288);
     expect(pcb.match(/Spectra:Pixel"/g)).toHaveLength(128);
-    expect(parts).toBeGreaterThan(1000);
+    // Four copper slices followed by passives, RGB pixels and control hardware.
+    expect(counts.every(count => count > 1000)).toBe(true);
+  });
+
+  it('includes the saved ground and supply pours with opposite via clearances', () => {
+    const zones = pcb.split(/\n\s*\(zone\s/).slice(1);
+    expect(zones).toHaveLength(3);
+    for(const [i, name] of ['B.Cu', 'In2.Cu', 'In1.Cu'].entries()) {
+      const zone=zones.find(s=>s.includes(`(layer "${name}")`));
+      expect(zone).toContain(i===1?'(net "/LED_5V")':'(net "/GND")');
+      expect(zone).toContain('(filled_polygon');
+    }
+    const offset = 32 + nv * 8 + ni * 4 + mapW * mapH * 2;
+    const sample = (x:number,y:number) => {
+      const p=offset + 3 * (Math.floor((94-y)*8)*mapW*2+Math.floor(x*8));
+      return [...raw.subarray(p,p+3)];
+    };
+    expect(sample(100,50)).toEqual([255,255,255]);
+    expect(sample(74.05,14.8)).toEqual([255,0,255]);
+    expect(sample(77.95,14.8)).toEqual([0,255,0]);
+    expect(sample(4,4)).toEqual([0,0,0]);
   });
 });

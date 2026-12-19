@@ -1,12 +1,12 @@
 # Spectra-128 • Rev A
 
-A 207 × 94 mm four-layer display carrier for a header-mounted Raspberry Pi Pico. This is an unbuilt design study. The web viewer shows synthetic frames with boosted brightness and simplified package bodies and plane outlines.
+A 207 × 94 mm four-layer display carrier for a header-mounted Raspberry Pi Pico. This is an unbuilt design study. The web viewer shows synthetic frames with boosted brightness and illustrative package bodies. The viewer samples the saved KiCad copper fills. Layer colors, vertical spacing and the relative heights of the component groups are for inspection.
 
 ## Design files
 
-Open `spectra.kicad_pro` in KiCad 10 with the local library tables, Spectra.pretty folder and Spectra.kicad_sym in the same directory. Refill zones before plotting. BOM.csv records component centers in board millimeters, with the origin at the upper left. The 288 footprints include eight bare test pads. Allow for two 20-pin, 2.54 mm pitch header strips for U1. The download includes the KiCad PDF, netlist, Gerbers and drill export for review.
+Open `spectra.kicad_pro` in KiCad 10 with the local library tables, Spectra.pretty folder and Spectra.kicad_sym in the same directory. The Rev A layout includes saved fills for both ground planes and the 5 V plane. Refill and save the zones again after edits before plotting. BOM.csv records component centers in board millimeters, with the origin at the upper left. The 288 footprints include eight bare test pads. Allow for two 20-pin, 2.54 mm pitch header strips for U1. The download includes the KiCad PDF, netlist, Gerbers and drill export for review.
 
-The electrical and layout reports cover the shipped KiCad sources with the standard rules. Check the ignored-rule lists in the reports. The custom footprints and simplified functional symbols are project-specific. Check pin numbering, footprints, thermal limits and actual parts against vendor drawings before ordering. No physical build or scope results are claimed.
+The checked four-layer export replaces the initial plots that omitted zone fills. The electrical and layout reports cover the shipped KiCad sources with the standard rules. Check the ignored-rule lists in the reports. The custom footprints and simplified functional symbols are project-specific. Check pin numbering, footprints, thermal limits and actual parts against vendor drawings before ordering. No physical build or scope results are claimed.
 
 ## Architecture
 

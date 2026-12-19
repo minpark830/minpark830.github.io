@@ -1,4 +1,5 @@
 ---
+import BoardViewer from '../../components/BoardViewer.astro';
 import Base from '../../layouts/Base.astro';
 import { site } from '../../data/site';
 import { spectrum, litCount } from '../../lib/spectra';
@@ -18,11 +19,12 @@ const heights = spectrum(26);
         <h1>Spectra-128</h1>
         <p>What if all eight rows could update in the time it takes to send one? This four-layer display pairs a Raspberry Pi Pico with 128 individually addressable RGB pixels.</p>
         <nav aria-label="Design files">
-          <a class="btn" href="/assets/hardware/spectra.zip" download>Download design ZIP ↓</a>
+          <a class="btn" href="/assets/hardware/spectra-4layer.zip" download>Download design ZIP ↓</a>
+          <a href="#stack">Explode in 3D ↓</a>
           <a href={src}>GitHub ↗</a>
         </nav>
       </div>
-      <a href="/#board" aria-label="Rotate the 3D board on the homepage">
+      <a href="#stack" aria-label="Inspect the four-layer assembly">
         <img src="/assets/showcase/spectra-assembled.webp" width="1200" height="840" alt="Spectra-128 assembly with a Pico, four capacitors and a simulated wave across the RGB display"/>
       </a>
     </header>
@@ -71,11 +73,9 @@ const heights = spectrum(26);
         <p>Each byte sent to the Pico’s programmable I/O block holds one bit for each row. DMA feeds the state machine 96 words per frame. The outputs switch together, with pulse width encoding each bit.</p>
       </header>
       <div class="circuit-split">
-        <div class="circuit-board">
-          <figure>
-            <a href="/#board"><img src="/assets/showcase/spectra-exploded.webp" alt="Separated components, silkscreen, front traces and three planes of the Spectra circuit board" loading="lazy" width="1200" height="840"/></a>
-            <figcaption>KiCad placement with illustrative component bodies and simplified copper planes. <a href="/#board">Rotate the assembly ↗</a></figcaption>
-          </figure>
+        <div>
+          <BoardViewer detail />
+          <p class="circuit-status">The four copper layers follow the saved KiCad layout. Colors and separation are illustrative. The signal layer includes the silkscreen. The components lift away in three groups.</p>
         </div>
         <div>
           <h3>Where the time goes</h3>
@@ -106,6 +106,7 @@ const heights = spectrum(26);
   </article>
 </Base>
 <style>
+  .circuit-split > div { min-width:0; }
   .circuit-hero { background:radial-gradient(ellipse at top right,#233955,#10192b 66%); align-items:center; }
   .circuit-hero h1 { font-size:clamp(2.1rem,5.5vw,4.7rem); }
   .circuit-hero img,#matrix { display:block; width:100%; height:auto; }
@@ -143,9 +144,8 @@ const heights = spectrum(26);
     render();
   });
   frame.disabled=pixel.disabled=false;
-  const query=new URLSearchParams(location.search).get('frame');
-  if(query && /^\d{1,2}$/.test(query))frame.value=query;
   frame.addEventListener('input',render);
+  frame.addEventListener('change',render);
   pixel.addEventListener('input',render);
   render();
 </script>

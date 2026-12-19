@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { spectrum, litCount } from '../../src/lib/spectra';
@@ -6,10 +7,35 @@ const board = readFileSync('circuit-projects/spectra/spectra.kicad_pcb', 'utf8')
 const pads = new Map<string,string[]>();
 for (const fp of board.split('(footprint "').slice(1)) {
   const ref = fp.match(/\(property "Reference" "([^"]+)"/)![1]!;
-  pads.set(ref, [...fp.split('\n(segment')[0]!.matchAll(/\(pad "[0-9]+" .*?\(net "([^"]+)"\)/g)].map(match => match[1]!));
+  pads.set(ref, [...fp.split(/\n\s*\(segment/)[0]!.matchAll(/\(pad "[0-9]+" [\s\S]*?\(net "([^"]+)"\)/g)].map(match => match[1]!));
 }
 
 describe('Spectra-128', () => {
+  it('ships the current board and a large connected pour in each plane Gerber', () => {
+    const zip = 'public/assets/hardware/spectra-4layer.zip';
+    const entry = (path:string) => execFileSync('unzip', ['-p',zip,'spectra/'+path], {encoding:'utf8',maxBuffer:4_000_000});
+    expect(readFileSync(zip).equals(readFileSync('public/assets/hardware/spectra.zip'))).toBe(true);
+    expect(entry('spectra.kicad_pcb') === board).toBe(true);
+    expect(entry('fab/spectra-F_Cu.gtl')).toContain('FileFunction,Copper,L1,Top');
+    for (const [name,layer,net] of [
+      ['In1_Cu.g1','L2,Inr','GND'], ['In2_Cu.g2','L3,Inr','LED_5V'], ['B_Cu.gbl','L4,Bot','GND'],
+    ] as const) {
+      const file=entry('fab/spectra-'+name);
+      expect(file).toContain('FileFunction,Copper,'+layer);
+      expect(file).toContain('%FSLAX46Y46*%');
+      expect(file).toContain('%MOMM*%');
+      const region=file.split('%TO.N,/'+net+'*%\nG36*')[1]?.split('G37*')[0] ?? '';
+      // Shoelace area of the KiCad contour including its clearances, in mm².
+      let twiceArea=0, x=0, y=0;
+      for (const point of region.matchAll(/X(-?\d+)Y(-?\d+)D0([12])\*/g)) {
+        const u=Number(point[1])/1e6, v=Number(point[2])/1e6;
+        if(point[3]==='1') twiceArea+=x*v-y*u;
+        x=u; y=v;
+      }
+      expect(Math.abs(twiceArea/2)).toBeGreaterThan(18_500);
+    }
+  });
+
   it('sends the eight lanes through the correct buffer pins and all 128 pixels', () => {
     for (let row=0;row<8;row++) {
       const gp = '/GP'+(15-row);

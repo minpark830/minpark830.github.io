@@ -102,11 +102,11 @@ test('hardware and machine learning links open the relevant evidence', async ({ 
 
 test('without WebGL, the board falls back to still renders that switch with the keyboard', async ({ page }) => {
   // Refuse the mesh, as a browser without WebGL would never ask for it.
-  await page.route('**/spectra.mesh', (route) => route.abort());
+  await page.route('**/spectra.mesh*', (route) => route.abort());
   await page.goto('/');
   const viewer = page.getByRole('group', { name: 'PCB render view' });
   const assembled = viewer.getByRole('radio', { name: 'Assembled' });
-  const exploded = viewer.getByRole('radio', { name: 'Exploded' });
+  const exploded = viewer.getByRole('radio', { name: 'Explode' });
 
   await expect(assembled).toBeChecked();
   await expect(viewer.getByRole('img', { name: /Three-dimensional render/ })).toBeVisible();
@@ -133,14 +133,41 @@ test('with WebGL, the live board replaces the still and names its layers when ex
     await expect(viewer).toHaveAttribute('data-live', '');
   }
 
-  await viewer.getByRole('radio', { name: 'Exploded' }).check();
+  await viewer.getByRole('radio', { name: 'Explode' }).check();
   await expect(viewer).toHaveAttribute('data-live', '');
   await expect(viewer.getByRole('img', { name: /drawn live in 3D/ })).toBeVisible();
   await expect(viewer.getByRole('img', { name: /Exploded render/ })).toBeHidden();
-  await expect(page.locator('.layer[data-layer="2"]')).toHaveAttribute('data-shown', '');
-  await expect(page.locator('.layer[data-layer="2"]')).toHaveText('L2 · Ground');
+  const groups = viewer.getByRole('group', { name: 'Isolate a layer or component group' });
+  await expect(groups.getByRole('button')).toHaveCount(8);
+  await expect(groups.getByRole('button',{name:/^L[1-4] · /})).toHaveCount(4);
+  const layers=viewer.getByRole('slider',{name:'Layer spacing'});
+  const lift=viewer.getByRole('slider',{name:'Component lift'});
+  await layers.press('Home');
+  await expect(lift).toHaveValue('100');
+  await lift.press('Home');
+  await layers.press('End');
+  await expect(lift).toHaveValue('0');
+  const ground=groups.getByRole('button',{name:'L2 · Ground'});
+  await ground.click();
+  await expect(ground).toHaveAttribute('aria-pressed','true');
+  await expect(viewer).toHaveAttribute('data-focus','2');
+  const pixels=groups.getByRole('button',{name:'128 LEDs'});
+  await pixels.click();
+  await expect(ground).toHaveAttribute('aria-pressed','false');
+  await expect(viewer).toHaveAttribute('data-focus','5');
+  await groups.getByRole('button',{name:'Full stack'}).click();
+  await expect(viewer).toHaveAttribute('data-focus','-1');
   await viewer.getByRole('radio', { name: 'Assembled' }).check();
-  await expect(page.locator('.layer[data-layer="2"]')).not.toHaveAttribute('data-shown', '');
+  await expect(groups).toBeHidden();
+  await expect(page.getByRole('slider',{name:'Wave frame'})).toBeVisible();
+});
+
+test('the direct stack link opens an exploded board on the Spectra page', async ({page}) => {
+  await page.goto('/hardware/spectra/#stack');
+  const viewer=page.getByRole('group',{name:'PCB render view'});
+  await expect(viewer.getByRole('radio',{name:'Explode'})).toBeChecked();
+  await expect(viewer.getByRole('button',{name:'L3 · 5 V'})).toBeVisible();
+  await expect(page.getByRole('link',{name:/Download design ZIP/})).toHaveAttribute('href','/assets/hardware/spectra-4layer.zip');
 });
 
 test('a project search works across all roles and survives a reload', async ({ page }) => {
