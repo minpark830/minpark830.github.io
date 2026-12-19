@@ -174,6 +174,53 @@ test('with WebGL, the live board replaces the still and names its layers when ex
   await expect(page.getByRole('slider',{name:'Wave frame'})).toBeVisible();
 });
 
+test('turning the frame dial controls the display and pressing toggles playback', async ({page,isMobile}) => {
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/#board');
+  const dial=page.getByRole('button',{name:/Frame dial/});
+  const frame=page.locator('#phase');
+  const viewer=page.locator('.board');
+  await expect(dial).toBeEnabled();
+  await dial.scrollIntoViewIfNeeded();
+  const b=(await dial.boundingBox())!;
+  const x=b.x+b.width/2, y=b.y+b.height/2, r=b.width*.36;
+  // From twelve to three o'clock is six clicks. Include a first-touch
+  // gesture before the phone has fetched the WebGL mesh.
+  if (isMobile) {
+    const cdp=await page.context().newCDPSession(page);
+    const touch = (type:'touchStart'|'touchMove'|'touchEnd',x:number,y:number) =>
+      cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
+    await touch('touchStart',x,y-r);
+    await touch('touchMove',x+r,y);
+    await touch('touchEnd',x+r,y);
+  } else {
+    await page.mouse.move(x,y-r);
+    await page.mouse.down();
+    await page.mouse.move(x+r,y,{steps:5});
+    await page.mouse.up();
+  }
+  await expect(frame).toHaveValue('32');
+  await expect(page.locator('#lit')).toHaveText('74');
+  await expect(viewer).toHaveAttribute('data-live','');
+  await expect(page.locator('#play')).toHaveAccessibleName('Play wave');
+  await expect(viewer.locator('a')).toHaveAttribute('href',/frame=32/);
+  await dial.press('ArrowLeft');
+  await expect(frame).toHaveValue('31');
+  if(isMobile) await dial.tap();
+  else await dial.click();
+  await expect(page.locator('#play')).toHaveAccessibleName('Pause wave');
+  await expect(frame).not.toHaveValue('31');
+  await dial.press('ArrowUp');
+  await expect(page.locator('#play')).toHaveAccessibleName('Play wave');
+  await frame.press('End');
+  await dial.press('ArrowRight');
+  await expect(frame).toHaveValue('0');
+  await dial.press('ArrowDown');
+  await expect(frame).toHaveValue('63');
+  await viewer.getByRole('radio',{name:'PCB'}).check();
+  await expect(dial).toBeHidden();
+});
+
 test('the direct stack link opens an exploded board on the Spectra page', async ({page}) => {
   await page.goto('/hardware/spectra/#stack');
   const viewer=page.getByRole('group',{name:'PCB render view'});

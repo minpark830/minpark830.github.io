@@ -55,7 +55,7 @@ describe('the board mesh', () => {
       const layer=view.getUint8(32+k*8+6)>>4;
       counts[layer]=(counts[layer]??0)+1;
     }
-    expect(footprints).toBe(288);
+    expect(footprints).toBe(289);
     expect(pcb.match(/Spectra:Pixel"/g)).toHaveLength(128);
     // Four copper slices followed by passives, RGB pixels and control hardware, then tray and lid.
     expect(counts.every(count => count > 1000)).toBe(true);
@@ -63,11 +63,16 @@ describe('the board mesh', () => {
 
   it('clears the board and registers the tray bosses to the four mounting holes', () => {
     const studs:number[][]=[];
+    let shaft=0, bore=Infinity, cap=0;
     let front=-Infinity, rear=Infinity, top=-Infinity, floor=-Infinity, wall=Infinity, ceiling=Infinity;
     for(let k=32;k<32+nv*8;k+=8){
       const x=view.getInt16(k,true)/300,y=view.getInt16(k+2,true)/300,z=view.getInt16(k+4,true)/300;
       const meta=view.getUint8(k+6),layer=meta>>4,mat=meta&15;
-      if(layer<7) top=Math.max(top,z);
+      const radius=Math.hypot(x+64,y+24.5);
+      if(layer===6 && radius<3.6) shaft=Math.max(shaft,z);
+      else if(layer<7) top=Math.max(top,z);
+      if(layer===8 && z<=15.56 && z>=12) bore=Math.min(bore,radius);
+      if(layer===8 && mat===7) cap=Math.max(cap,z);
       if(layer===7 && mat===10) studs.push([x,y,z]);
       if(layer===7 && mat===0){
         front=Math.max(front,x);
@@ -81,6 +86,9 @@ describe('the board mesh', () => {
     expect(rear).toBe(-52);
     expect(wall).toBeGreaterThan(103.5);
     expect(floor).toBeLessThan(-3);
+    expect(shaft).toBe(21.5);
+    expect(bore).toBeCloseTo(4.2,2);
+    expect(cap).toBe(23.5);
     expect(ceiling-top).toBeGreaterThan(1.3);
     for(const [x,y] of [[-99.5,43],[-71.5,-43],[99.5,43],[99.5,-43]] as const) {
       expect(studs.filter(([u,v,z])=>z===-1.6 && Math.hypot(u!-x,v!-y)<2)).toHaveLength(64);

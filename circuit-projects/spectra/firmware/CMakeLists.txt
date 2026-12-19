@@ -5,4 +5,6 @@ pico_sdk_init()
 add_executable(spectra main.c)
 pico_generate_pio_header(spectra ${CMAKE_CURRENT_LIST_DIR}/spectra.pio)
 target_link_libraries(spectra pico_stdlib hardware_clocks hardware_dma hardware_pio)
+pico_enable_stdio_uart(spectra 0) # GP0 and GP1 belong to SW1
+pico_enable_stdio_usb(spectra 0)
 pico_add_extra_outputs(spectra)

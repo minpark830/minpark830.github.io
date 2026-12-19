@@ -2,7 +2,7 @@
 import { litCount, spectrum } from '../lib/spectra';
 const { detail = false } = Astro.props as { detail?: boolean };
 const layers = [
-  ['Logic + 5V', '#18a580', 'Pico, level shifter, terminal and four bulk capacitors'],
+  ['Logic + 5V', '#18a580', 'Pico, rotary encoder, buffer, terminal and capacitors'],
   ['128 LEDs', '#8761f8', '128 addressable RGB pixels in eight rows'],
   ['Passives', '#bb8051', '129 bypass capacitors and 16 resistors'],
   ['L1 · Signal', '#375389', 'Signal traces, exposed pads and silkscreen'],
@@ -13,7 +13,7 @@ const layers = [
 const initial = 26;
 ---
   <div class="viewer" id={detail ? "stack" : "board"} data-detail={detail || undefined}>
-    <fieldset class="board" data-mesh="/assets/showcase/spectra.mesh?v=4">
+    <fieldset class="board" data-mesh="/assets/showcase/spectra.mesh?v=5">
       <legend class="sr-only">PCB render view</legend>
       <div class="board-bar">
         <a href={detail ? "/#board" : "/hardware/spectra/"} aria-label={detail ? "Spectra-128 4-layer PCBA on the homepage" : "Spectra-128 4-layer PCBA — view PCB design"}>Spectra-128 <small>4-layer PCBA</small> <span aria-hidden="true">↗</span></a>
@@ -32,6 +32,7 @@ const initial = 26;
         <img class="still pcb" src="/assets/showcase/spectra-assembled.webp" width="1200" height="840" alt="Three-dimensional render of the PCB" loading="lazy" />
         <img class="still exploded" src="/assets/showcase/spectra-stack.webp" width="1200" height="840" alt="Exploded render of four layers and three component groups" loading="lazy" />
         <canvas role="img" aria-label="Spectra-128 drawn live in 3D. Rotate by dragging or using arrows. Home resets."></canvas>
+        <button class="dial" type="button" disabled value="0" aria-label="Frame dial"></button>
         <div class="rail" role="group" aria-label="Isolate a layer or component group">
           <button type="button" data-layer="-1" title="Select one group to isolate it." aria-pressed="true" disabled>Full stack</button>
           {layers.map(([label, color, title],i) => (
@@ -88,7 +89,14 @@ const initial = 26;
   .stage::after { right:0; }
   .stage canvas,.still,.still img { position:absolute; inset:0; width:100%; height:100%; display:block; object-fit:contain; }
   .stage canvas { visibility:hidden; cursor:grab; touch-action:pan-y; outline-offset:-3px; }
-  .stage canvas:active { cursor:grabbing; }
+  .dial {
+    position:absolute; left:32.6%; top:59.2%; width:10.6%; min-width:44px; aspect-ratio:1;
+    transform:translate(-50%,-50%); padding:0; border:0; border-radius:50%; background:transparent;
+    touch-action:none; cursor:grab;
+  }
+  .dial:disabled,.board:not(:has([value=Case]:checked)) .dial { display:none; }
+  .dial:is(:hover,:focus-visible) { outline:2px solid var(--signal); outline-offset:2px; }
+  .stage canvas:active,.dial:active { cursor:grabbing; }
   .board .still { display:none; }
   .board:not([data-live]) {
     &:has([value=Case]:checked) .case, &:has([value=Open]:checked) .open,
@@ -96,9 +104,8 @@ const initial = 26;
   }
   .board[data-live] canvas { visibility:visible; }
   .hint,.reset { display:none; position:absolute; bottom:12px; color:var(--fg-2); background:var(--bg); }
-  .board:not([data-live]) .hint { display:block; font-size:0; }
-  .board:not([data-live]) .hint::before { content:'Touch for 3D'; font-size:11px; }
-  @media(hover:hover) { .board:not([data-live]) .hint::before { content:'Hover for 3D'; } }
+  .board:has([value=Case]:checked) .hint { display:block; font-size:0; }
+  .board:has([value=Case]:checked) .hint::before { content:attr(data-dial); font-size:11px; }
   .board[data-unavailable] .hint { visibility:hidden; }
   .board[data-live] :is(.hint,.reset) { display:grid; place-items:center; }
   .hint { left:14px; font:12px var(--font-mono); padding:4px; pointer-events:none; }
@@ -152,6 +159,8 @@ const initial = 26;
   const detail = root.parentElement!.hasAttribute('data-detail');
   const input = document.querySelector<HTMLInputElement>('#phase')!;
   const play = document.querySelector<HTMLButtonElement>('#play')!;
+  const dial = root.querySelector<HTMLButtonElement>('.dial')!;
+  const hint = root.querySelector<HTMLElement>('.hint')!;
   const output = document.getElementById('lit')!;
   const bars = document.querySelectorAll<HTMLElement>('.spark i');
   const design = document.querySelector<HTMLAnchorElement>('.board-bar a')!;
@@ -161,8 +170,15 @@ const initial = 26;
     output.textContent = String(heights.reduce((a,b) => a+b,0));
     bars.forEach((bar,i) => { bar.style.height = heights[i]! * 12.5 + '%'; });
   };
-  input.disabled = play.disabled = false;
+  input.disabled = play.disabled = dial.disabled = false;
+  const setDialHint = () => {
+    const action = timer ? 'pause' : 'play';
+    hint.dataset['dial'] = 'Turn dial · Press to ' + action;
+    dial.title = 'Drag to turn · Press to ' + action;
+    dial.setAttribute('aria-label', 'Frame dial. Turn with arrow keys. Press to ' + action + '.');
+  };
   let timer = 0;
+  setDialHint();
   const toggle = () => {
     start();
     if (timer) { clearInterval(timer); timer = 0; }
@@ -170,6 +186,7 @@ const initial = 26;
       input.valueAsNumber = (input.valueAsNumber+1) % 64;
       input.dispatchEvent(new Event('input'));
     }, 90);
+    setDialHint();
     play.title = timer ? 'Pause wave' : 'Play wave';
     play.setAttribute('aria-label', play.title);
     play.querySelector('path')!.setAttribute('d',timer ? 'M5 4h3v12H5ZM12 4h3v12h-3Z' : 'M6 4l10 6-10 6Z');
@@ -179,6 +196,56 @@ const initial = 26;
     start();
     if (timer && e.isTrusted) toggle();
     update();
+  });
+  // Keep shaft rotation separate from frame position. The encoder has 24
+  // detents, the animation has 64 frames and autoplay never drives the shaft.
+  const turn = (steps:number) => {
+    if (!steps) return;
+    if (timer) toggle();
+    dial.value = String((Number(dial.value) + steps) % 24);
+    input.valueAsNumber = (64 + input.valueAsNumber + steps % 64) % 64;
+    input.dispatchEvent(new Event('input'));
+  };
+  let dragged = false;
+  dial.addEventListener('click', e => {
+    if (!e.detail || !dragged) toggle();
+    dragged = false;
+  });
+  dial.addEventListener('keydown', e => {
+    if (!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) return;
+    e.preventDefault();
+    turn(e.key==='ArrowRight' || e.key==='ArrowUp' ? 1 : -1);
+  });
+  dial.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button!==0) return;
+    dial.setPointerCapture(e.pointerId);
+    const rect = dial.getBoundingClientRect();
+    const x = rect.x+rect.width/2, y = rect.y+rect.height/2;
+    const angle = (p:PointerEvent) => Math.atan2(p.clientY-y,p.clientX-x);
+    // Let users scrub horizontally or vertically from the hub, where
+    // polar coordinates would jump by half a revolution at the center.
+    const hub = Math.hypot(e.clientX-x,e.clientY-y)<rect.width*.22;
+    let previous = angle(e), position = 0, sent = 0, vertical = false;
+    dragged = false;
+    const move = (p:PointerEvent) => {
+      if (p.pointerId!==e.pointerId) return;
+      const dx=p.clientX-e.clientX, dy=e.clientY-p.clientY;
+      if (!dragged && Math.hypot(dx,dy)<4) return;
+      if (!dragged) vertical = Math.abs(dy)>Math.abs(dx);
+      dragged = true;
+      if (hub) position=(vertical ? dy : dx)/9;
+      else {
+        const next=angle(p);
+        const delta=next-previous;
+        position+=Math.atan2(Math.sin(delta),Math.cos(delta))*12/Math.PI;
+        previous=next;
+      }
+      const step=Math.round(position);
+      turn(step-sent);
+      sent=step;
+    };
+    dial.addEventListener('pointermove', move);
+    dial.addEventListener('lostpointercapture', () => dial.removeEventListener('pointermove',move), {once:true});
   });
   if (detail) {
     const frame = document.querySelector<HTMLInputElement>('#frame')!;
@@ -208,9 +275,12 @@ const initial = 26;
     if (started) return;
     started = true;
     import('../scripts/board3d').then((m) => m.mountBoard(root)).catch(() => {
-      // Both views still work with CSS alone.
+      // Keep the stills and the wave readout available.
     }).finally(() => {
-      if (!root.hasAttribute('data-live')) root.dataset['unavailable'] = '';
+      if (!root.hasAttribute('data-live')) {
+        dial.disabled = true;
+        root.dataset['unavailable'] = '';
+      }
     });
   };
   if (detail) {

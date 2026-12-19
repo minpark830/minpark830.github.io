@@ -148,10 +148,9 @@ describe('the built site', () => {
     const css = files.filter((f) => f.endsWith('.css')).reduce((n, f) => n + gz(f), 0);
     const home = gz(join(DIST, 'index.html'));
     // Budgets in gzipped bytes. Raise them on purpose, not by accident.
-    // 48 KB in all since the four robotics instruments (about 5 KB each) and
-    // their shared WebGL renderer (about 3.5 KB, cached across the four pages).
+    // Allow 1 KB more site-wide for the shared 3D dial and pointer controls.
     // Each page loads only its own scripts, which the next test holds to 14 KB.
-    expect(js).toBeLessThan(48_000);
+    expect(js).toBeLessThan(49_000);
     // The two Spectra views now share a separate sheet for the 3D controls.
     // Limit the combined site CSS and the actual stylesheets on every page.
     expect(css).toBeLessThan(15_000);

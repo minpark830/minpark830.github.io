@@ -275,6 +275,28 @@ const bodies = {
       box(x+d,y,.95,.95,0,-3,.25,MAT.tin,false);
     }
   },
+  Encoder(fp) {
+    // PEC11R, board mounted. The two ground stakes sit in plated slots.
+    const [x,y]=place(fp,[0,0]);
+    partPrism(roundRect(x,y,12.5,13.4,1),.08,4.7,MAT.plastic);
+    partPrism(roundRect(x,y,12.5,13.4,.86),4.7,6.5,MAT.tin,MAT.mark);
+    for(const pad of all(fp,'pad')) {
+      const [px,py]=place(fp,nums(pad,'at'));
+      const stake=pad[3]==='oval';
+      box(px,py,stake?.55:.8,stake?1.9:.36,0,-3.7,stake?6.48:2.8,MAT.tin,false);
+      if(!stake) box(px,(py+y)/2,.8,Math.abs(py-y),0,2.25,2.8,MAT.tin,false);
+    }
+    for(const dx of [-4.4,4.4]) for(const dy of [-5,5]) disc(x+dx,y+dy,.53,6.52,MAT.mark);
+    const ring=(r,lo,hi,mat)=>partPrism(circle(x,y,r,48),lo,hi,mat);
+    ring(4.8,6.5,6.95,MAT.mark);
+    ring(3.4,6.95,11.5,MAT.tin);
+    for(let i=0;i<9;i++) ring(3.5,7+i*.5,7.22+i*.5,MAT.tin);
+    ring(3,11.5,14.5,MAT.tin);
+    // Cut the last 7 mm to a D profile, aligned with the index at rest.
+    const shaft=circle(x,y,3,48).filter(([u,v])=>.8660254*(v-y)-.5*(u-x)<=1.5001);
+    partPrism(shaft,14.5,21.5,MAT.tin);
+    occluders.push({cx:x,cy:y,w:12.5,h:13.4,z1:6.5});
+  },
   Pico(fp) {
     const [x,y]=place(fp,[0,0]);
     // Separate module on two strips of 2.54 mm headers, USB facing the board edge.
@@ -333,13 +355,14 @@ for (const fp of all(board, 'footprint')) {
       const ratio = nums(pad, 'roundrect_rratio')[0] ?? 0;
       flat(ratio ? roundRect(cx, cy, w, h, Math.min(w, h) * ratio, pdeg) : rect(cx,cy,w,h,pdeg), Z.pad, MAT.gold, LAYER.front);
     } else {
-      const [drill] = nums(pad, 'drill');
+      const [drill,dw,dh] = nums(pad, 'drill');
       const n = 24;
-      const hole = circle(cx, cy, drill / 2, n);
+      const slot = one(pad,'drill')[1]==='oval';
+      const hole = slot ? roundRect(cx,cy,dw,dh,dw/2,pdeg,5) : circle(cx, cy, drill / 2, n);
       // a square pad meets its round hole point for point along rays from the centre
       const outer = shape === 'rect'
         ? hole.map(([hx, hy]) => { const [ux, uy] = rot([hx - cx, hy - cy], -pdeg); const k = (w / 2) / Math.max(Math.abs(ux), Math.abs(uy)); const [qx, qy] = rot([ux * k, uy * k], pdeg); return [cx + qx, cy + qy]; })
-        : circle(cx, cy, w / 2, n);
+        : slot ? roundRect(cx,cy,w,h,w/2,pdeg,5) : circle(cx, cy, w / 2, n);
       band(outer, hole, Z.pad, MAT.gold, LAYER.front);
       for (let i=0;i<3;i++) {
         band(outer,hole,heights[i]+.024,MAT.gold,i);
@@ -365,7 +388,7 @@ for (const fp of all(board, 'footprint')) {
 
 const originOf = pkg => place(all(board,'footprint').find(fp=>fp[1]==='Spectra:'+pkg),[0,0]);
 const bores = all(board,'gr_circle').filter(g=>layerOf(g)==='Edge.Cuts').map(g=>P(nums(g,'center')));
-enclosure({W,H,T,bores,usb:originOf('Pico'),power:originOf('Power'),
+enclosure({W,H,T,bores,usb:originOf('Pico'),power:originOf('Power'),dial:originOf('Encoder'),
   V,tri,quad,flat,band,prism,circle,roundRect,stroke,text,verts});
 
 // ---------- shadow map: where the parts shade the board, baked once ----------

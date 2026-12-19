@@ -59,15 +59,18 @@ async function loadMesh(url: string): Promise<Mesh> {
 
 const VS = `#version 300 es
 in vec3 aPos; in vec2 aMeta;
-uniform mat4 uVP; uniform float uLift[9]; uniform float uAngle; uniform int uFocus;
+uniform mat4 uVP; uniform float uLift[9]; uniform float uAngle; uniform float uPush; uniform int uFocus;
 out vec3 vPos; out vec3 vBoard; flat out int vMat; flat out int vLayer; out float vAo;
 void main() {
   int layer = int(aMeta.x) / 16;
   vMat = int(aMeta.x) - layer * 16; vLayer = layer; vAo = aMeta.y / 255.0;
   vBoard = aPos / 300.0;
   if (layer>=7) vMat+=16;
-  if (layer==8 && vMat==25) {
-    vec2 center=vec2(-72.2,-14.);
+  vec2 center=vec2(-64.,-24.5);
+  bool knob=layer==8 && vBoard.z>16.;
+  bool spindle=layer==6 && vBoard.z>=11.5 && distance(vBoard.xy,center)<3.1;
+  if (knob || spindle) {
+    vBoard.z-=uPush;
     float a=cos(uAngle), b=sin(uAngle);
     vBoard.xy=center+mat2(a,b,-b,a)*(vBoard.xy-center);
   }
@@ -131,7 +134,7 @@ void main() {
   vec2 local = (grid-vec2(cell))*vec2(8.,10.);
   float d = length(local);
   if (vMat==19) {
-    float shade=length(vBoard.xy-vec2(-69.,-17.));
+    float shade=length(vBoard.xy-vec2(-61.,-27.5));
     col*=mix(.34,1.,smoothstep(9.,17.,shade));
     col*=.88+.14*smoothstep(-100.,100.,vBoard.x);
   }
@@ -253,12 +256,14 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
   gl.useProgram(prog);
   gl.uniform1i(u(prog,'uCopper'),1);
   const uLift = u(prog,'uLift');
+  const uAngle = u(prog, 'uAngle'), uPush = u(prog, 'uPush');
   const uFocus = u(prog,'uFocus');
   gl.uniform2f(u(prog, 'uSize'), mesh.w, mesh.h);
   gl.uniform3fv(u(prog, 'uBase'), mesh.palette.subarray(0,84));
   gl.uniform2fv(u(prog, 'uFinish'), mesh.palette.subarray(84));
   gl.uniform1i(u(prog, 'uShade'), 0);
   const uBars = u(prog, 'uBars');
+  const dial = root.querySelector<HTMLButtonElement>('.dial')!;
   const phase = document.querySelector<HTMLInputElement>('#phase')!;
   const uVP = u(prog, 'uVP');
   const uEye = u(prog, 'uEye');
@@ -271,7 +276,7 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
   gl.enable(gl.DEPTH_TEST);
 
   // ---- view state ----
-  const view = { yaw: -119, pitch: 46, explode: 0, target: 0, sway: !still.matches, t0: performance.now() };
+  const view = { yaw: -119, pitch: 46, explode: 0, target: 0, sway: !still.matches && !dial.matches(':active,:focus') && dial.value==='0', t0: performance.now() };
   const labels = [...root.querySelectorAll<HTMLButtonElement>('[data-layer]')];
   const gap = root.querySelector<HTMLInputElement>('#board-gap')!;
   const lift = root.querySelector<HTMLInputElement>('#part-gap')!;
@@ -316,7 +321,7 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
     const p = (view.pitch * (1-.62*spread-.49*open) * Math.PI) / 180;
     const dist = 430 + 145*spread;
     const halfW=mesh.w/2+5*shell, halfH=mesh.h/2+5*shell;
-    const box = bounds[focus] ?? [-halfW,halfW,-halfH,halfH,-3-6*shell-72*open,11+10*shell+72*open+z[6]!];
+    const box = bounds[focus] ?? [-halfW,halfW,-halfH,halfH,-3-6*shell-72*open,21.5+2.5*shell+72*open+z[6]!];
     const target: Vec3 = [(box[0]!+box[1]!)/2,(box[2]!+box[3]!)/2,(box[4]!+box[5]!)/2];
     // Direct column-major view projection. With Z up, the three basis rows
     // are right, up and the axis toward the camera. The fit below supplies
@@ -352,6 +357,15 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
       vp[i+1] = zoom * vp[i+1]! - (zoom*(top+bottom)/2 - .032) * vp[i+3]!;
     }
 
+    // Project SW1's cap with the very same matrix as the mesh. The first
+    // touch can also land on its pre-rendered position before WebGL loads.
+    if (view.target===-2) {
+      const project = (i:number) => -64*vp[i]! - 24.5*vp[i+4]! + (21+travel)*vp[i+8]! + vp[i+12]!;
+      const depth = project(3);
+      dial.style.left = (50+50*project(0)/depth)+'%';
+      dial.style.top = (50-50*project(1)/depth)+'%';
+      dial.style.width = (1300*zoom*h/w/depth)+'%';
+    }
     gl!.clearColor(0, 0, 0, 0);
     gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);
 
@@ -374,7 +388,8 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
     gl!.uniform3fv(uEye, eye);
     gl!.uniform1fv(uBars, spectrum(phase.valueAsNumber));
     gl!.uniform1fv(uLift, z);
-    gl!.uniform1f(u(prog,'uAngle'),(135-phase.valueAsNumber*270/63)*Math.PI/180);
+    gl!.uniform1f(uAngle,-Number(dial.value)*Math.PI/12);
+    gl!.uniform1f(uPush,dial.matches(':active') ? .5 : 0);
     gl!.uniform1i(uFocus, focus);
     gl!.uniform1f(uExplode, solo ? 1 : parts);
     gl!.bindVertexArray(vao);
@@ -429,6 +444,9 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
       view.sway = false;
     }
   };
+  dial.addEventListener('pointerdown', () => { stopSway(); wake(); });
+  dial.addEventListener('lostpointercapture', wake);
+  dial.addEventListener('keydown', stopSway);
   let drag: { x: number; y: number; id: number } | null = null;
   canvas.addEventListener('pointerdown', (ev) => {
     if (!ev.isPrimary || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
@@ -516,6 +534,7 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
     cancelAnimationFrame(raf);
     inspect(-1);
     for(const el of [...labels,gap,lift]) el.disabled = true;
+    dial.disabled = true;
     delete root.dataset['live'];
     root.dataset['unavailable'] = '';
   }, { once:true });

@@ -16,6 +16,10 @@ describe('Spectra-128', () => {
     const entry = (path:string) => execFileSync('unzip', ['-p',zip,'spectra/'+path], {encoding:'utf8',maxBuffer:4_000_000});
     expect(readFileSync(zip).equals(readFileSync('public/assets/hardware/spectra.zip'))).toBe(true);
     expect(entry('spectra.kicad_pcb') === board).toBe(true);
+    for (const file of ['firmware/dial.h','firmware/main.c','Spectra.pretty/Encoder.kicad_mod','spectra.kicad_sch','BOM.csv']) {
+      expect(entry(file) === readFileSync('circuit-projects/spectra/'+file,'utf8')).toBe(true);
+    }
+    expect(entry('fab/spectra.drl').match(/G85/g)).toHaveLength(2);
     expect(entry('fab/spectra-F_Cu.gtl')).toContain('FileFunction,Copper,L1,Top');
     for (const [name,layer,net] of [
       ['In1_Cu.g1','L2,Inr','GND'], ['In2_Cu.g2','L3,Inr','LED_5V'], ['B_Cu.gbl','L4,Bot','GND'],
@@ -34,6 +38,12 @@ describe('Spectra-128', () => {
       }
       expect(Math.abs(twiceArea/2)).toBeGreaterThan(18_500);
     }
+  });
+
+  it('routes encoder A/B and push to GP1/GP0/GP2 with grounded common and tabs', () => {
+    expect(pads.get('SW1')).toEqual(['/ENC_A','/GND','/ENC_B','/ENC_SW','/GND','/GND','/GND']);
+    expect(pads.get('U1')!.slice(0,4)).toEqual(['/ENC_B','/ENC_A','/GND','/ENC_SW']);
+    expect(board).toContain('(at 39.5 71.5)');
   });
 
   it('sends the eight lanes through the correct buffer pins and all 128 pixels', () => {

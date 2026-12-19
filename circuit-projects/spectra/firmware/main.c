@@ -4,6 +4,7 @@
 #include "hardware/pio.h"
 #include "spectra.pio.h"
 #include "frame.h"
+#include "dial.h"
 
 int main(void) {
     PIO pio = pio0;
@@ -27,12 +28,26 @@ int main(void) {
     channel_config_set_dreq(&config, pio_get_dreq(pio, sm, true));
 
     static uint32_t data[WORDS];
+    for (uint pin=0; pin<=2; ++pin) {
+        gpio_init(pin);
+        gpio_set_dir(pin, GPIO_IN);
+        gpio_pull_up(pin);
+    }
     sleep_ms(100);
-    for (unsigned frame=0;;frame=(frame+1)%64) {
-        encode(data, frame);
-        dma_channel_configure(channel, &config, &pio->txf[sm], data, WORDS, true);
-        dma_channel_wait_for_finish_blocking(channel);
-        // Data still in the FIFO drains in <50 us. Plenty of idle low time for reset.
-        sleep_ms(90);
+    Dial dial = dial_init(gpio_get_all());
+    unsigned displayed = 64;
+    uint32_t last_tx = time_us_32() - 1500u;
+    for (;;) {
+        uint32_t now = time_us_32();
+        dial_sample(&dial, gpio_get_all(), now);
+        // One lane takes 480 us. Leave over 1 ms low for reset, and never
+        // reuse the frame buffer while DMA is reading it.
+        if (displayed != dial.frame && now - last_tx >= 1500u && !dma_channel_is_busy(channel)) {
+            encode(data, dial.frame);
+            last_tx = time_us_32();
+            dma_channel_configure(channel, &config, &pio->txf[sm], data, WORDS, true);
+            displayed = dial.frame;
+        }
+        sleep_us(200);
     }
 }

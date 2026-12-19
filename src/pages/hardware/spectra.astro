@@ -26,7 +26,7 @@ const heights = spectrum(26);
         </nav>
       </div>
       <a href="#stack" aria-label="Inspect the four-layer assembly">
-        <img src="/assets/showcase/spectra-case.webp" width="1200" height="840" alt="Spectra-128 enclosure concept with a smoked lens, silver lid and orange frame indicator"/>
+        <img src="/assets/showcase/spectra-case.webp" width="1200" height="840" alt="Spectra-128 enclosure concept with a smoked lens, silver lid and orange rotary encoder knob"/>
       </a>
     </header>
     <dl class="circuit-facts">
@@ -38,13 +38,14 @@ const heights = spectrum(26);
       <div class="circuit-heading">
         <h2 id="case-title">Inside the case</h2>
         <p>The smoked window sits above all 128 LEDs. Four posts line up with the PCB mounting holes, including the offset hole beside the Pico. USB plugs in at the front and the 5 V supply connects at the back.</p>
-        <p>The silver lid clears the tallest modeled capacitor by 1.39 mm. The orange dial follows the wave slider in the 3D demo. The current board has no rotary encoder.</p>
+        <p>In <a href="/#board">Case view</a>, turn the orange dial to step through 64 frames. Press it to play or pause. Open the case to see the encoder beneath the knob.</p>
+        <p>On the Rev B board, SW1 sends two signals to GP1 and GP0. The Pico reads their order to tell which way you turned. GP2 senses a press. The keyed knob fits over the shaft through the lid.</p>
         <a class="btn" href="/assets/hardware/spectra-enclosure.step" download>Download case STEP ↓</a>
       </div>
       <div class="circuit-board">
         <figure>
           <a href="/#board"><img src="/assets/showcase/spectra-open.webp" width="1200" height="840" loading="lazy" alt="See the interactive model of the lid, illuminated board and vented tray"/></a>
-          <figcaption>217 × 104 × 29.6 mm including the feet and dial. The 11-part CAD model is for fit review. Lid retention, cable fit and cooling still need physical testing.</figcaption>
+          <figcaption>217 × 104 × 32.3 mm including the feet and dial. The 11-part CAD model is for fit review. Lid retention, cable fit and cooling still need physical testing.</figcaption>
         </figure>
       </div>
     </section>
@@ -106,12 +107,13 @@ const heights = spectrum(26);
         </div>
       </div>
       <div class="circuit-method">
-        <div><h3>Verified in software</h3><p>KiCad 10 reported zero electrical or layout violations and zero open pads. A host test decoded all 64 firmware frames and checked every pixel’s three color bytes.</p></div>
-        <div><h3>Still to test on hardware</h3><p>Rev A is a design study. Before fabrication, review the land patterns, header clearances and power sequencing. Bring-up needs current limiting, far-end voltage measurements and a scope check on each lane.</p></div>
+        <div><h3>Verified in software</h3><p>KiCad 10 reported zero electrical or layout violations and zero open pads. Host tests checked both turn directions, switch bounce, play and pause, and every pixel’s color bytes across all 64 frames.</p></div>
+        <div><h3>Still to test on hardware</h3><p>Rev B is a design study. Test the encoder direction, contact bounce and shaft clearance on a prototype. Before fabrication, review the land patterns, header clearances and power sequencing. Bring-up needs current limiting, far-end voltage measurements and a scope check on each lane.</p></div>
       </div>
       <p class="circuit-resources">
         <a href="/assets/hardware/spectra.pdf">Schematic PDF</a>
         <a href={src+'/firmware'}>Firmware</a>
+        <a href="https://www.bourns.com/data/global/pdfs/PEC11R.pdf">Encoder drawing</a>
         <a href="https://datasheets.raspberrypi.com/pico/pico-datasheet.pdf">Pico pinout</a>
         <a href="https://www.ti.com/lit/ds/symlink/sn74ahct245.pdf">Buffer datasheet</a>
         <a href="https://www.world-semi.com/web/userfiles/productfile/WS2812B_V5WDatasheet_V6.1_EN.pdf">LED protocol</a>
