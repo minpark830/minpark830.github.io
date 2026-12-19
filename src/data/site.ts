@@ -17,7 +17,7 @@ export const site = {
   ogDescription:
     'Explore robot control and estimation, embedded firmware, routed boards and RTL, and machine learning evaluation with live demos and engineering results.',
   ogImageAlt:
-    'Minwoo Park, electrical and software engineer, beside a 3D view of his high-side current monitor PCB.',
+    'Minwoo Park, electrical and software engineer, beside a 3D view of his Spectra-128 RGB matrix PCB.',
 } as const;
 
 

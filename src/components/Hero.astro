@@ -1,10 +1,10 @@
 ---
 import { site } from '../data/site';
 import { results } from '../data/profile';
-import { estimateCurrent } from '../lib/circuit-lab';
+import { litCount, spectrum } from '../lib/spectra';
 
-const layers = ['Bottom copper', 'FR-4 core', 'Top copper and pads', 'Silkscreen', 'Components'];
-const initial = 250;
+const layers = ['L4 · Ground', 'L3 · 5 V', 'L2 · Ground', 'L1 · Signal', 'Silkscreen', 'Components'];
+const initial = 26;
 ---
 
 <section class="hero wrap" aria-labelledby="name">
@@ -24,11 +24,11 @@ const initial = 250;
     </ul>
   </div>
 
-  <div class="viewer">
-    <fieldset class="board" data-mesh="/assets/showcase/current-monitor.mesh">
+  <div class="viewer" id="board">
+    <fieldset class="board" data-mesh="/assets/showcase/spectra.mesh">
       <legend class="sr-only">PCB render view</legend>
       <div class="board-bar">
-        <a href="/hardware/circuit-lab/#current-monitor" aria-label="High-side current monitor — view PCB design">High-side current monitor <span aria-hidden="true">↗</span></a>
+        <a href="/hardware/spectra/" aria-label="Spectra-128 RGB matrix — view PCB design">Spectra-128 <small>RGB matrix</small> <span aria-hidden="true">↗</span></a>
         <div class="tabs">
           <label><input type="radio" name="pcb-view" value="assembly" checked /><span>Assembled</span></label>
           <label><input type="radio" name="pcb-view" value="layers" /><span>Exploded</span></label>
@@ -36,13 +36,13 @@ const initial = 250;
       </div>
       <figure class="stage">
         <picture class="still assembled">
-          <source srcset="/assets/showcase/board-assembled-small.webp" media="(max-width: 600px)" />
-          <img src="/assets/showcase/board-assembled.webp" width="1200" height="900" alt="Three-dimensional render of the current monitor with a green solder mask, gold headers, shunt resistor and INA180 amplifier" decoding="async" fetchpriority="high" />
+          <source srcset="/assets/showcase/spectra-assembled-small.webp" media="(max-width: 600px)" />
+          <img src="/assets/showcase/spectra-assembled.webp" width="1200" height="840" alt="Three-dimensional render of the Spectra-128 RGB display board with a Pico, level shifter and 128 pixels in a multicolored wave" decoding="async" fetchpriority="high" />
         </picture>
         <picture class="still exploded">
-          <img src="/assets/showcase/board-exploded.webp" width="1200" height="900" alt="Exploded render with bottom copper, FR-4 core, top copper, silkscreen and components separated" decoding="async" loading="lazy" />
+          <img src="/assets/showcase/spectra-exploded.webp" width="1200" height="840" alt="Exploded render with three power and ground planes, signal traces, silkscreen and components separated" decoding="async" loading="lazy" />
         </picture>
-        <canvas role="img" aria-label="Current monitor drawn live in 3D from the KiCad layout. Drag or use arrow keys to rotate. Press Home to reset."></canvas>
+        <canvas role="img" aria-label="Spectra-128 drawn live in 3D from the KiCad layout. Drag or use arrow keys to rotate. Press Home to reset."></canvas>
         {layers.map((label,n) => <span class="layer" data-layer={n} aria-hidden="true">{label}</span>)}
         <div class="hint" aria-hidden="true">↔ Drag to rotate</div>
         <button type="button" class="reset" aria-label="Reset board rotation" title="Reset board rotation">
@@ -51,9 +51,13 @@ const initial = 250;
       </figure>
     </fieldset>
     <div class="meter">
-      <label for="load">Load <b id="amps">{initial} mA</b></label>
-      <input type="range" disabled id="load" min="0" max="500" step="10" value={initial} aria-label="Load current in milliamps"/>
-      <span>Ideal output <output for="load" id="volts">{estimateCurrent(initial).ideal.toFixed(2)} V</output></span>
+      <button type="button" id="play" disabled aria-label="Play wave" title="Play wave">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6Z"/></svg>
+      </button>
+      <label for="phase">Wave</label>
+      <input type="range" disabled id="phase" min="0" max="63" step="1" value={initial} aria-label="Wave frame"/>
+      <span class="spark" aria-hidden="true">{spectrum(initial).map(h=><i style={`height:${h*12.5}%`}/>)}</span>
+      <span><output for="phase" id="lit">{litCount(initial)}</output> / 128 lit</span>
     </div>
   </div>
 </section>
@@ -96,7 +100,7 @@ const initial = 250;
   .board-bar, .meter { display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:14px; }
   .board-bar { flex-wrap:wrap; margin-bottom:14px; }
   .board-bar a { color:var(--fg); text-decoration:none; font-weight:620; font-size:16px; letter-spacing:-.02em; }
-  .board-bar a span { margin-left:3px; }
+  .board-bar small { margin-left:5px; font:500 12px var(--font-mono); color:var(--fg-2); }
   .tabs { display:flex; padding:3px; background:var(--bg-2); border-radius:8px; }
   .tabs label { position:relative; }
   .tabs input { position:absolute; inset:0; margin:0; opacity:0; cursor:pointer; }
@@ -127,7 +131,14 @@ const initial = 250;
   .layer { position:absolute; pointer-events:none; font:12px/1.3 var(--font-mono); background:var(--bg); padding:2px 3px; white-space:nowrap; transform:translateY(-50%); opacity:0; }
   .layer[data-shown] { opacity:1; }
   .meter { margin-top:14px; color:var(--fg-2); gap:clamp(10px,2vw,24px); }
-  .meter b,output { font:600 15px var(--font-mono); color:var(--fg); margin-left:6px; }
+  #play { display:grid; place-items:center; width:34px; height:34px; flex-shrink:0; cursor:pointer; border-radius:50%; background:var(--fg); color:var(--bg); border:0; }
+  #play svg { fill:currentColor; stroke-width:1; }
+  .meter { gap:12px; font:13px var(--font-mono); }
+  .meter span:last-child { min-width:11ch; text-align:right; }
+  output { font-weight:650; color:var(--fg); }
+  .spark { display:flex; gap:1px; align-items:end; height:25px; }
+  .spark i { width:3px; background:var(--fg); }
+  @media(max-width:440px),(min-width:781px) and (max-width:930px){ .board-bar small,.spark { display:none; } }
   .meter input { flex:1; min-width:0; height:32px; accent-color:var(--signal); cursor:pointer; margin:0; }
   .results ul { list-style:none; display:grid; grid-template-columns:repeat(4,1fr); margin:0; padding:30px 0; border-block:1px solid var(--rule); }
   .results li { padding:0 clamp(16px,2vw,30px); border-left:1px solid var(--rule); }
@@ -157,7 +168,7 @@ const initial = 250;
     .tabs span { padding:6px 7px; font-size:12px; }
     .hint { font-size:10px; left:4px; bottom:6px; }
     .meter { margin-top:8px; font-size:13px; }
-    .meter b,output { display:block; font-size:14px; margin:0; }
+    .meter { gap:8px; }
     .meter span { text-align:right; }
     .results a { font-size:14px; }
     .layer { font-size:10px; }
@@ -167,19 +178,40 @@ const initial = 250;
 </style>
 
 <script>
-  import { estimateCurrent } from '../lib/circuit-lab';
-  const input = document.querySelector<HTMLInputElement>('#load')!;
-  const amps = document.getElementById('amps')!;
-  const volts = document.getElementById('volts')!;
+  import { spectrum } from '../lib/spectra';
+  const input = document.querySelector<HTMLInputElement>('#phase')!;
+  const play = document.querySelector<HTMLButtonElement>('#play')!;
+  const output = document.getElementById('lit')!;
+  const bars = document.querySelectorAll<HTMLElement>('.spark i');
   const design = document.querySelector<HTMLAnchorElement>('.board-bar a')!;
   const update = () => {
-    design.search = input.value === input.defaultValue ? '' : '?ma=' + input.value;
-    amps.textContent = input.value + ' mA';
-    volts.textContent = estimateCurrent(input.valueAsNumber).ideal.toFixed(2) + ' V';
+    const heights = spectrum(input.valueAsNumber);
+    design.search = input.value === input.defaultValue ? '' : '?frame=' + input.value;
+    output.textContent = String(heights.reduce((a,b) => a+b,0));
+    bars.forEach((bar,i) => { bar.style.height = heights[i]! * 12.5 + '%'; });
   };
-  input.disabled = false;
-  input.addEventListener('input',update);
+  input.disabled = play.disabled = false;
+  let timer = 0;
+  const toggle = () => {
+    start();
+    if (timer) { clearInterval(timer); timer = 0; }
+    else timer = window.setInterval(() => {
+      input.valueAsNumber = (input.valueAsNumber+1) % 64;
+      input.dispatchEvent(new Event('input'));
+    }, 90);
+    play.title = timer ? 'Pause wave' : 'Play wave';
+    play.setAttribute('aria-label', play.title);
+    play.querySelector('path')!.setAttribute('d',timer ? 'M5 4h3v12H5ZM12 4h3v12h-3Z' : 'M6 4l10 6-10 6Z');
+  };
+  play.addEventListener('click', toggle);
+  input.addEventListener('input',e => {
+    start();
+    if (timer && e.isTrusted) toggle();
+    update();
+  });
   update();
+  new IntersectionObserver(([e]) => { if (!e?.isIntersecting && timer) toggle(); }).observe(play);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && timer) toggle(); });
 
   // Keep the static render until touch on small devices.
   const root = document.querySelector<HTMLElement>('.board[data-mesh]')!;

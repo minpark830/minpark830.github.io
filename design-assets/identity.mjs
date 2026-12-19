@@ -29,6 +29,6 @@ const cover = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"
     <text x="60" y="530" font-size="24" fill="#464d48">Robotics · Controls · Applied ML</text>
   </g>
 </svg>`;
-const board = await sharp(dir + 'showcase/board-assembled.webp').resize(704).png().toBuffer();
+const board = await sharp(dir + 'showcase/spectra-assembled.webp').resize(704).png().toBuffer();
 await sharp(Buffer.from(cover)).composite([{ input: board, left: 496, top: 46 }])
   .png({ compressionLevel: 9 }).toFile(dir + 'og-image.png');

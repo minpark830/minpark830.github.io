@@ -16,7 +16,7 @@ test('choosing a role filters the projects and updates the address', async ({ pa
 
   await filter.getByRole('radio', { name: /All roles/ }).check();
   await expect(page).toHaveURL(/\?for=all$/);
-  await expect(visibleCards(page)).toHaveCount(31);
+  await expect(visibleCards(page)).toHaveCount(32);
   await filter.getByRole('radio', { name: 'Featured' }).check();
   await expect(page).toHaveURL(/\/$/);
   await expect(visibleCards(page)).toHaveCount(6);
@@ -25,7 +25,7 @@ test('choosing a role filters the projects and updates the address', async ({ pa
 test('a link with ?for= opens the page already filtered', async ({ page }) => {
   await page.goto('/?for=electrical');
   await expect(page.getByRole('radio', { name: /Electrical/ })).toBeChecked();
-  await expect(visibleCards(page)).toHaveCount(11);
+  await expect(visibleCards(page)).toHaveCount(12);
   await expect(page.locator('#project-dac')).toBeVisible();
 });
 
@@ -102,7 +102,7 @@ test('hardware and machine learning links open the relevant evidence', async ({ 
 
 test('without WebGL, the board falls back to still renders that switch with the keyboard', async ({ page }) => {
   // Refuse the mesh, as a browser without WebGL would never ask for it.
-  await page.route('**/current-monitor.mesh', (route) => route.abort());
+  await page.route('**/spectra.mesh', (route) => route.abort());
   await page.goto('/');
   const viewer = page.getByRole('group', { name: 'PCB render view' });
   const assembled = viewer.getByRole('radio', { name: 'Assembled' });
@@ -118,7 +118,7 @@ test('without WebGL, the board falls back to still renders that switch with the 
   await expect.poll(() => layers.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 
   await viewer.getByRole('link', { name: /view PCB design/i }).click();
-  await expect(page).toHaveURL(/\/hardware\/circuit-lab\/#current-monitor$/);
+  await expect(page).toHaveURL(/\/hardware\/spectra\/$/);
 });
 
 test('with WebGL, the live board replaces the still and names its layers when exploded', async ({ page, isMobile }) => {
@@ -135,7 +135,7 @@ test('with WebGL, the live board replaces the still and names its layers when ex
   await expect(viewer.getByRole('img', { name: /drawn live in 3D/ })).toBeVisible();
   await expect(viewer.getByRole('img', { name: /Exploded render/ })).toBeHidden();
   await expect(page.locator('.layer[data-layer="2"]')).toHaveAttribute('data-shown', '');
-  await expect(page.locator('.layer[data-layer="2"]')).toHaveText('Top copper and pads');
+  await expect(page.locator('.layer[data-layer="2"]')).toHaveText('L2 · Ground');
   await viewer.getByRole('radio', { name: 'Assembled' }).check();
   await expect(page.locator('.layer[data-layer="2"]')).not.toHaveAttribute('data-shown', '');
 });
@@ -152,26 +152,37 @@ test('a project search works across all roles and survives a reload', async ({ p
   await search.fill('no matching skill');
   await expect(visibleCards(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'clear filters' }).click();
-  await expect(visibleCards(page)).toHaveCount(31);
+  await expect(visibleCards(page)).toHaveCount(32);
   await expect(search).toBeFocused();
 });
 
 test('show all reveals the rest of the collection and bookmarks open hidden projects', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'View all 31 projects' }).click();
-  await expect(visibleCards(page)).toHaveCount(31);
+  await page.getByRole('button', { name: 'View all 32 projects' }).click();
+  await expect(visibleCards(page)).toHaveCount(32);
   await page.goto('/#project-ekf-slam');
   await expect(page.locator('#project-ekf-slam')).toBeInViewport();
   await expect(page.getByRole('radio', { name: /All roles/ })).toBeChecked();
 });
 
-test('the home page load setting carries through to the circuit lab', async ({ page }) => {
+test('the hero wave carries through to the matching pixel in the logic inspector', async ({ page }) => {
   await page.goto('/');
-  const load = page.locator('#load');
-  await expect(page.locator('#volts')).toHaveText('1.25 V');
-  await load.press('End');
-  await expect(page.locator('#volts')).toHaveText('2.50 V');
+  const frame = page.locator('#phase');
+  await expect(page.locator('#lit')).toHaveText('70');
+  await page.getByRole('button', {name: 'Play wave'}).click();
+  await expect(frame).not.toHaveValue('26');
+  await page.getByRole('button', {name: 'Pause wave'}).click();
+  await frame.press('End');
+  const count = await page.locator('#lit').innerText();
   await page.getByRole('link', { name: /view PCB design/i }).click();
-  await expect(page.locator('#monitor-current')).toHaveValue('500');
-  await expect(page.locator('#monitor-output')).toHaveText('2.500 V');
+  await expect(page.locator('#frame')).toHaveValue('63');
+  await expect(page.locator('#count')).toHaveText(count);
+  await page.locator('#pixel').press('End');
+  await expect(page.locator('#d')).toHaveText('D128');
+  await expect(page.locator('#pin')).toHaveText('GP8');
+  await expect(page.locator('#bits')).toHaveText('361–384');
+  await expect(page.locator('#bytes')).toHaveText('1 · 2 · 24');
+  await page.locator('#pixel').press('Home');
+  await expect(page.locator('#pin')).toHaveText('GP15');
+  await expect(page.locator('#bits')).toHaveText('1–24');
 });

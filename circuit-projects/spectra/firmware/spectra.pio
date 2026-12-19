@@ -1,0 +1,9 @@
+.program spectra
+; 16 MHz, 20 cycles/bit. Each byte carries the next bit on all eight pins.
+; An empty TX FIFO stalls at OUT with the bus already low.
+.wrap_target
+    out x, 8           [4]
+    mov pins, ~null    [4]
+    mov pins, x        [4]
+    mov pins, null     [4]
+.wrap

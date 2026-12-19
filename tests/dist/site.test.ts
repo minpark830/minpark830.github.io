@@ -43,6 +43,7 @@ describe('the built site', () => {
       '/',
       '/404.html',
       '/hardware/circuit-lab/',
+      '/hardware/spectra/',
       '/ml-field-guide/',
       '/ml/answer-abstention/',
       '/ml/attention-patching/',
