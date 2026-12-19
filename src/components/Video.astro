@@ -17,16 +17,19 @@ const watch = `https://www.youtube.com/watch?v=${youtube}`;
   <div class="video" data-yt={youtube} data-title={title} style={transitionName ? { viewTransitionName: transitionName } : undefined}>
     <a class="video-link" href={watch} aria-label={`Play video: ${title}`}>
       <span class="poster" style={{ '--ar': `${poster.width} / ${poster.height}` }}>
-        <img
-          src={poster.src}
-          srcset={poster.srcset}
-          sizes={poster.sizes}
-          width={poster.width}
-          height={poster.height}
-          alt=""
-          loading="lazy"
-          decoding="async"
-        />
+        <picture>
+          {poster.srcset && <source media="(max-width: 540px)" srcset={poster.srcset.split(',')[0]!.trim().split(' ')[0]} />}
+          <img
+            src={poster.src}
+            srcset={poster.srcset}
+            sizes={poster.sizes}
+            width={poster.width}
+            height={poster.height}
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+        </picture>
       </span>
       <span class="play" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12z"></path></svg>

@@ -298,7 +298,7 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
     if (!w || !h) return;
     gl!.viewport(0, 0, w, h);
 
-    const yaw = view.yaw + (view.sway ? 12 * Math.sin(Math.PI * Math.min(1, (now - view.t0) / 3600)) : 0);
+    const yaw = view.yaw + (view.sway ? 12 * Math.sin(Math.PI * Math.min(1, (now - view.t0) / 2400)) : 0);
     const e = view.explode;
     const ease = e * e * (3 - 2 * e);
     const a = (yaw * Math.PI) / 180;
@@ -378,11 +378,12 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
   const moving = () => view.sway || Math.abs(view.explode - view.target) > 1e-3;
   const tick = (now: number) => {
     raf = 0;
-    const dt = Math.min(now - last, 64);
+    // Elapsed time keeps the separation responsive even if GPU frames are sparse.
+    const dt = Math.max(0, now - last);
     last = now;
     const step = still.matches ? 1 : dt / 650;
     view.explode += Math.sign(view.target - view.explode) * Math.min(step, Math.abs(view.target - view.explode));
-    if (now - view.t0 >= 3600) view.sway = false;
+    if (now - view.t0 >= 2400) view.sway = false;
     frame(now);
     if (onScreen && moving()) raf = requestAnimationFrame(tick);
   };
@@ -400,16 +401,19 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
 
   // ---- input: drag to turn; the view radios pull the layers apart ----
   phase.addEventListener('input', wake);
+  const stopSway = () => {
+    if (view.sway) {
+      // keep the angle the sway had reached, so the board does not jump
+      view.yaw += 12 * Math.sin(Math.PI * Math.min(1, (performance.now() - view.t0) / 2400));
+      view.sway = false;
+    }
+  };
   let drag: { x: number; y: number; id: number } | null = null;
   canvas.addEventListener('pointerdown', (ev) => {
     if (!ev.isPrimary || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
     drag = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
     canvas.setPointerCapture(ev.pointerId);
-    if (view.sway) {
-      // keep the angle the sway had reached, so the board does not jump
-      view.yaw += 12 * Math.sin(Math.PI * Math.min(1, (performance.now() - view.t0) / 3600));
-      view.sway = false;
-    }
+    stopSway();
     root.dataset['dragged'] = '';
   });
   canvas.addEventListener('pointermove', (ev) => {
@@ -418,7 +422,7 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
     view.pitch = Math.min(80, Math.max(12, view.pitch + (ev.clientY - drag.y) * 0.3));
     drag.x = ev.clientX;
     drag.y = ev.clientY;
-    frame(performance.now());
+    wake();
   });
   const end = (ev: PointerEvent) => { if (drag?.id === ev.pointerId) drag = null; };
   canvas.addEventListener('pointerup', end);
@@ -449,10 +453,14 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
 
   const radios = [...root.querySelectorAll<HTMLInputElement>('input[name="pcb-view"]')];
   const choose = () => {
+    last = performance.now();
     view.target = radios.find((r) => r.checked)?.value === 'layers' ? 1 : 0;
     wake();
   };
-  radios.forEach((r) => r.addEventListener('change', choose));
+  radios.forEach((r) => r.addEventListener('change', () => {
+    stopSway();
+    choose();
+  }));
   choose();
   view.explode = view.target;
 
