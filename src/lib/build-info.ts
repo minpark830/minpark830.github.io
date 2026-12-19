@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 
-export interface BuildInfo {
+interface BuildInfo {
   /** full commit hash, or null outside a git checkout */
   sha: string | null;
   /** when the content last changed: the commit date, or the build date */

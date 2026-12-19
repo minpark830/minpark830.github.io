@@ -5,10 +5,11 @@ import Video from './Video.astro';
 
 interface Props {
   entry: Project;
+  picked: boolean;
   /** "Figure 2" or "Video 1", numbered in page order */
   label: string;
 }
-const { entry, label } = Astro.props;
+const { entry, label, picked } = Astro.props;
 const d = entry.data;
 const sheet = d.writeup ? `/projects/${entry.id}/` : null;
 // A card whose main button already opens its sheet needs no second link.
@@ -17,92 +18,66 @@ const sheetLink = sheet && !d.links.some((l) => l.href === sheet) ? sheet : null
 const transitionName = sheet ? `media-${entry.id}` : undefined;
 ---
 
-<article class:list={['proj', { 'proj-wide': d.placement === 'featured', mirror: d.mirror }]} id={`project-${entry.id}`} data-roles={d.roles.join(' ')}>
-  {d.media?.kind === 'figure' && (
-    <Figure figure={d.media.figure} label={label} caption={d.media.caption} captionId={`cap-${entry.id}`} transitionName={transitionName} />
-  )}
-  {d.media?.kind === 'image' && (
-    <figure class="preview">
-      <img src={d.media.src} width={d.media.width} height={d.media.height} alt={d.media.alt} loading="lazy" decoding="async" />
-      <figcaption>{d.media.caption}</figcaption>
-    </figure>
-  )}
-  {d.media?.kind === 'video' && (
-    <Video youtube={d.media.youtube} title={d.media.title} label={label} caption={d.media.caption} poster={d.media.poster} transitionName={transitionName} />
-  )}
+<article class="proj" tabindex="-1" id={`project-${entry.id}`} data-roles={d.roles.join(' ')} data-pick={picked || undefined}>
+  <div class="visual">
+    {d.media?.kind === 'figure' && (
+      <Figure figure={d.media.figure} label={label} caption={d.media.caption} captionId={`cap-${entry.id}`} transitionName={transitionName} />
+    )}
+    {d.media?.kind === 'image' && (
+      <figure class="preview">
+        <img src={d.media.src} width={d.media.width} height={d.media.height} alt={d.media.alt} loading="lazy" decoding="async" />
+        <figcaption>{d.media.caption}</figcaption>
+      </figure>
+    )}
+    {d.media?.kind === 'video' && (
+      <Video youtube={d.media.youtube} title={d.media.title} label={label} caption={d.media.caption} poster={d.media.poster} transitionName={transitionName} />
+    )}
+  </div>
   <div class="proj-head">
     <h3>{d.title}</h3>
-    <span class="when">{d.when}</span>
+    <span class="when">{d.writeup?.instrument && d.writeup.instrument !== 'planner' ? 'Simulation · ' : ''}{d.when}</span>
   </div>
   <div class="proj-body">
     {d.card.map((p) => <p>{p}</p>)}
     {d.stack && <p class="stack">{d.stack}</p>}
-    {(sheetLink || d.links.length > 0) && (
-      <p class="proj-links">
-        {sheetLink && <a href={sheetLink} data-astro-prefetch>Read the write-up</a>}
-        {d.links.map((l) => (
-          <a class:list={{ 'btn btn-primary': l.primary }} href={l.href} data-astro-prefetch={l.href.startsWith('/') ? '' : undefined}>
-            {l.icon === 'ohm' && (
-              <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 15h4.5v-2.1a5.5 5.5 0 1 1 5 0V15H17"></path></svg>
-            )}
-            {l.label}
-          </a>
-        ))}
-      </p>
-    )}
   </div>
+  {(sheetLink || d.links.length > 0) && (
+    <p class="proj-links">
+      {sheetLink && <a href={sheetLink} data-astro-prefetch>Read the write-up</a>}
+      {d.links.map((l) => (
+        <a href={l.href} data-astro-prefetch={l.href.startsWith('/') ? '' : undefined}>
+          {l.icon === 'ohm' && (
+            <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 15h4.5v-2.1a5.5 5.5 0 1 1 5 0V15H17"></path></svg>
+          )}
+          {l.label}
+        </a>
+      ))}
+    </p>
+  )}
 </article>
 
 <style>
-  .proj {
-    min-width: 0; margin: 0 0 20px;
-    padding: clamp(12px,2.1vw,20px);
-    border: 1px solid var(--rule); border-radius: 17px;
-    background: var(--bg);
-  }
-  /* Line up drawing, heading, and text across each row of cards. */
-  @supports (grid-template-rows: subgrid) {
-    .proj { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
-  }
-  .preview { overflow: hidden; border-radius: 12px; }
-  .preview img {
-    display: block; width: 100%; height: auto;
-    border: 1px solid var(--rule); border-radius: 12px;
-  }
-  .proj-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 16px; margin-top: 13px; }
-  h3 { font: 700 clamp(1.12rem,1.8vw,1.42rem)/1.27 system-ui,sans-serif; margin: 0; letter-spacing: -.027em; }
-  .proj-body p { margin: 8px 0 0; max-width: 68ch; }
-  .stack { font-size: 14px; color: var(--fg-3); }
-  .proj-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; margin-top: 12px !important; font-weight: 700; font-size: 15px; }
-
-  /* the featured project spans both columns: drawing left, text right */
-  .proj-wide {
-    grid-column: 1 / -1; grid-row: auto;
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr);
-    column-gap: clamp(18px,4vw,48px); align-items: start;
-  }
-  .proj-wide > :global(figure) { grid-column: 1; grid-row: 1 / span 2; }
-  .proj-wide .proj-head { grid-column: 2; grid-row: 1; margin-top: 0; }
-  .proj-wide .proj-body { grid-column: 2; grid-row: 2; }
-  .proj-wide .proj-links { margin-top: 20px !important; }
-  .proj-wide.mirror > :global(figure) { grid-column: 2; }
-  .proj-wide.mirror .proj-head, .proj-wide.mirror .proj-body { grid-column: 1; }
-
-  @media (prefers-reduced-motion: no-preference) and (hover: hover) {
-    .proj { transition: border-color .22s, box-shadow .22s; }
-    .proj:hover, .proj:focus-within { border-color: var(--sel); box-shadow: 0 12px 35px rgb(0 28 38 / .08); }
-    .preview img { transition: scale .4s cubic-bezier(.2,.65,.25,1); }
-    .preview:hover img { scale: 1.018; }
-  }
-  @media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: view()) {
-      .preview img { animation: preview-arrive linear both; animation-timeline: view(); animation-range: entry 0% cover 22%; }
-    }
-    @keyframes preview-arrive { from { transform: translateY(9px); opacity: .78; } to { transform: translateY(0); opacity: 1; } }
-  }
-  @media (max-width: 900px) {
-    .proj-wide { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
-    .proj-wide > :global(figure), .proj-wide .proj-head, .proj-wide .proj-body { grid-column: 1; grid-row: auto; }
-    .proj-wide .proj-head { margin-top: 20px; }
+  .proj { display:flex; min-width:0; flex-direction:column; position:relative; }
+  .proj:target h3 { text-decoration:underline var(--signal) 2px; text-underline-offset:5px; }
+  .visual { aspect-ratio:16/9; overflow:hidden; border-radius:12px; background:var(--bg-2); }
+  .visual :global(figcaption) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .visual :global(.frame) { background:var(--bg-2); border:0; }
+  .preview img { display:block; width:100%; aspect-ratio:16/9; height:auto; object-fit:contain; }
+  #project-desk-dozer img { object-fit:cover; object-position:50% 37%; }
+  .proj-head { display:flex; flex-direction:column-reverse; gap:5px; margin-top:18px; }
+  .when { font:12px var(--font-mono); }
+  h3 { font-size:21px; letter-spacing:-.025em; line-height:1.2; margin:0; }
+  .proj-body p { margin:9px 0 0; font-size:15px; line-height:1.5; color:var(--fg-2); }
+  .proj-body .stack { font-size:13px; color:var(--fg-3); }
+  .proj-links { display:flex; flex-wrap:wrap; gap:6px 16px; padding-top:14px; margin:auto 0 0; font-weight:600; font-size:14px; }
+  .proj-links a { color:var(--fg-2); text-decoration-color:var(--rule); }
+  .proj-links a:first-child { color:var(--sel); text-decoration:none; }
+  .proj-links a:first-child::after { content:' ↗'; }
+  .proj-links a:hover { text-decoration:underline; }
+  .proj:has(.preview,.visual :global(.frame)) .proj-links a:first-child::before { content:''; position:absolute; inset:0 0 auto; aspect-ratio:16/9; }
+  .proj-links svg { width:1em; vertical-align:middle; }
+  @media (prefers-reduced-motion:no-preference) and (hover:hover) {
+    .preview img { transition:scale .3s; }
+    .proj:has(.proj-links a:first-child:hover) img { scale:1.04; }
   }
 </style>

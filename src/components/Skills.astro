@@ -11,7 +11,7 @@ import { roleIds, roles } from '../data/site';
         const role = roles[id];
         return (
           <li>
-            <h3>{role.label}</h3>
+            <h3><a href={`/?for=${id}#projects`} aria-label={`${role.label} projects`}>{role.label} ↗</a></h3>
             <p>{role.skills}</p>
             <a href={role.evidence.href}>{role.evidence.label}</a>
           </li>
@@ -30,33 +30,24 @@ import { roleIds, roles } from '../data/site';
 </Section>
 
 <style>
-  .skills-body { margin-top: 21px; }
+  .skills-body { margin-top: 28px; }
   .role-grid {
-    display: grid;
-    grid-template-columns: repeat(3,minmax(0,1fr));
-    gap: 12px;
-    list-style: none;
-    padding: 0;
-    margin: 0;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 36px clamp(20px, 3vw, 40px); list-style: none; padding: 0; margin: 0;
   }
-  .role-grid li {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-lg);
-    padding: 16px 18px;
-    background: var(--bg-2);
-  }
-  h3 { margin: 0; font-size: 18px; line-height: 1.3; }
-  p { margin: 8px 0 13px; color: var(--fg-2); }
-  .role-grid a { margin-top: auto; font-weight: 700; font-size: var(--fs-ui); }
-  .toolkit { margin-top: 20px; padding: 12px 0; border-block: 1px solid var(--rule); }
-  summary { cursor: pointer; font-weight: 700; width: fit-content; }
-  dl { margin: 10px 0 0; }
-  dl > div { display: grid; grid-template-columns: 190px minmax(0,1fr); border-top: 1px solid var(--rule); padding-block: 11px; }
-  dt { font-weight: 700; padding-right: 15px; }
+  .role-grid li { display: flex; flex-direction: column; align-items: flex-start; padding-top: 14px; border-top: 1px solid var(--rule); }
+  h3 { margin: 0; font-size: 17px; font-weight: 640; line-height: 1.3; }
+  p { margin: 8px 0 14px; color: var(--fg-2); font-size: var(--fs-ui); line-height: 1.5; }
+  h3 a { color:inherit; text-decoration:none; }
+  h3 a:hover { text-decoration:underline; }
+  .role-grid li > a { margin-top: auto; font-weight: 600; font-size: var(--fs-ui); }
+  .toolkit { margin-top: 44px; padding: 14px 0; border-block: 1px solid var(--rule); }
+  summary { cursor: pointer; font-weight: 600; width: fit-content; }
+  dl { margin: 12px 0 0; }
+  dl > div { display: grid; grid-template-columns: 210px minmax(0,1fr); border-top: 1px solid var(--rule); padding-block: 12px; }
+  dt { font-weight: 600; padding-right: 15px; }
   dd { margin: 0; color: var(--fg-2); }
-  @media (max-width: 800px) { .role-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+  @media (max-width: 1000px) { .role-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 760px) { .role-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 520px) { .role-grid, dl > div { grid-template-columns: 1fr; } }
 </style>

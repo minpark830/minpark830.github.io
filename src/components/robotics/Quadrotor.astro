@@ -1,0 +1,117 @@
+---
+// The live quadrotor: fly a scenario with the SE(3) controller and watch it
+// in 3D. The controller source on the right is firmware/se3_control.hpp, the
+// file the unit tests compile and compare with the browser model.
+import { Code } from 'astro:components';
+import source from '../../../firmware/se3_control.hpp?raw';
+import ReqCell from './ReqCell.astro';
+import { DEFAULT_GAINS, DEFAULT_GUST, GAIN_RANGE, SCENARIOS, advise, physicalGains, simulate } from '../../lib/robotics/quadrotor';
+import '../../styles/instrument.css';
+import '../../styles/robotics.css';
+
+interface Props {
+  label: string;
+  captionId: string;
+}
+const { label, captionId } = Astro.props;
+const run = simulate('figure8', DEFAULT_GAINS, DEFAULT_GUST);
+const lim = SCENARIOS.figure8.limits;
+const k = physicalGains(DEFAULT_GAINS);
+const nb = ' ';
+const cm = (m: number) => `${(m * 100).toFixed(1)}${nb}cm`;
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+const e = (v: number) => v.toExponential(2).replace('e', 'e');
+---
+
+<figure class="robot instrument" id="quad" aria-labelledby={captionId}>
+  <div class="inst-grid">
+    <div class="scope">
+      <div class="annun">
+        <ReqCell id="qd-rms" label="Path error, RMS" value={cm(run.rms)} limit={`after the first ${SCENARIOS.figure8.scoreFrom}${nb}s, limit ${cm(lim.rms)}`} pass={run.rms < lim.rms} />
+        <ReqCell id="qd-drop" label="Height lost" value={cm(run.drop)} limit={`below the start, limit ${cm(lim.drop)}`} pass={run.drop < lim.drop} />
+        <ReqCell id="qd-sat" label="Motors at a limit" value={pct(run.saturated)} limit={`of control steps, limit ${pct(lim.saturated)}`} pass={run.saturated < lim.saturated} />
+      </div>
+      <div class="view">
+        <canvas class="gl" aria-hidden="true"></canvas>
+        <canvas id="qd-view" class="overlay" role="img" aria-label="A quadrotor flying the selected scenario in 3D, with its reference path and the path it flew. The readouts above give the results."></canvas>
+        <span class="hint3d" aria-hidden="true">Drag to turn</span>
+      </div>
+      <div class="plot strip">
+        <svg id="qd-strip" viewBox="0 0 640 170" role="img" aria-label="Position error and the four motor thrusts over the flight."></svg>
+      </div>
+      <div class="scope-foot">
+        <div class="legend" aria-hidden="true">
+          <span class="lg lg-ref">Reference</span>
+          <span class="lg lg-pos">Flown path</span>
+          <span class="lg lg-cmd">Motor thrusts</span>
+        </div>
+        <p class="advice ok" id="qd-advice">{advise(run, DEFAULT_GAINS, 'figure8')}</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="field">
+        <label for="qd-scenario">Flight</label>
+        <select id="qd-scenario">
+          {Object.values(SCENARIOS).map((s) => <option value={s.id}>{s.label}</option>)}
+        </select>
+      </div>
+      <fieldset class="gains">
+        <legend>Controller and wind</legend>
+        <div class="gain-row">
+          <label for="qd-pos"><span class="sym"><i>ω</i><sub>pos</sub></span><span class="gname">Hz</span></label>
+          <input type="range" id="qd-pos" min={GAIN_RANGE.posHz.min} max={GAIN_RANGE.posHz.max} step={GAIN_RANGE.posHz.step} value={DEFAULT_GAINS.posHz} aria-describedby="qd-pos-d" />
+          <output id="qd-pos-out" for="qd-pos">{DEFAULT_GAINS.posHz.toFixed(2)}</output>
+        </div>
+        <div class="gain-row">
+          <label for="qd-att"><span class="sym"><i>ω</i><sub>att</sub></span><span class="gname">Hz</span></label>
+          <input type="range" id="qd-att" min={GAIN_RANGE.attHz.min} max={GAIN_RANGE.attHz.max} step={GAIN_RANGE.attHz.step} value={DEFAULT_GAINS.attHz} aria-describedby="qd-att-d" />
+          <output id="qd-att-out" for="qd-att">{DEFAULT_GAINS.attHz.toFixed(1)}</output>
+        </div>
+        <div class="gain-row">
+          <label for="qd-wind"><span class="sym">Wind</span><span class="gname">m/s</span></label>
+          <input type="range" id="qd-wind" min={GAIN_RANGE.gust.min} max={GAIN_RANGE.gust.max} step={GAIN_RANGE.gust.step} value={DEFAULT_GUST} />
+          <output id="qd-wind-out" for="qd-wind">{DEFAULT_GUST.toFixed(1)}</output>
+        </div>
+        <p class="sr-only" id="qd-pos-d">Position loop bandwidth</p>
+        <p class="sr-only" id="qd-att-d">Attitude loop bandwidth</p>
+      </fieldset>
+
+      <div class="opts">
+        <label class="check"><input type="checkbox" id="qd-int" checked={DEFAULT_GAINS.integral} /> Integral action</label>
+        <div class="buttons">
+          <button type="button" class="btn-text" id="qd-replay">Replay</button>
+          <button type="button" class="btn-text" id="qd-reset">Reset</button>
+        </div>
+      </div>
+
+      <div class="code code-live">
+        <div class="code-head"><span class="file">gains.hpp</span><span>follows the sliders</span></div>
+        <pre tabindex="0"><code><span class="k">constexpr</span> se3::Gains kGains = {"{"}
+  <span class="n" id="qd-c-kx">{e(k.kx)}f</span>, <span class="n" id="qd-c-kv">{e(k.kv)}f</span>, <span class="n" id="qd-c-ki">{e(k.ki)}f</span>, <span class="c">// kx, kv, ki</span>
+  {"{"}<span class="n" id="qd-c-kr">{e(k.kR[0])}f, ...</span>{"}"},  <span class="c">// kR</span>
+  {"{"}<span class="n" id="qd-c-kw">{e(k.kW[0])}f, ...</span>{"}"},  <span class="c">// kΩ</span>
+{"}"};</code></pre>
+      </div>
+
+      <details class="source">
+        <summary><span class="when-closed">Show the controller source</span><span class="when-open">Hide the controller source</span></summary>
+        <div class="code">
+          <div class="code-head"><span class="file">se3_control.hpp</span><span>C++17, compiled in CI</span></div>
+          <Code code={source.trimEnd()} lang="cpp" theme="css-variables" />
+        </div>
+      </details>
+    </div>
+  </div>
+  <p class="sr-only" id="qd-status" aria-live="polite"></p>
+  <figcaption id={captionId}>
+    <b>{label}.</b> A 33&#8239;g quadrotor the size of a Crazyflie, flown live in your browser by the controller
+    in the panel. Change a loop's bandwidth, the wind, or the flight, and the run, the readouts, and the C++
+    gains update together. The drone is drawn five times its real size.
+  </figcaption>
+</figure>
+
+<script>
+  import { mountQuadrotor } from '../../scripts/robotics/quadrotor';
+  mountQuadrotor();
+</script>

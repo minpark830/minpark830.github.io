@@ -1,11 +1,14 @@
 ---
 import replayData from '../data/pump-replay.json?raw';
 const canonical = new URL(Astro.url.pathname, Astro.site);
+// The page carries the small summary; the cycles load from their own file (src/pages/data/pump-cycles.json.ts).
+const { cases: _cases, ...summary } = JSON.parse(replayData) as { cases: unknown[] };
 ---
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <meta name="description" content="Replay pressure and flow readings from 526 hydraulic pump cycles and compare two machine learning models for detecting leakage.">
 <link rel="canonical" href={canonical}>
+<link rel="preload" href="/data/pump-cycles.json" as="fetch" type="application/json" crossorigin="anonymous">
 <meta property="og:title" content="Pump leakage replay">
 <meta property="og:image" content={new URL('/assets/og-image.png', Astro.site)}>
 <title>Pump leakage · Cycle replay</title>
@@ -23,8 +26,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 <section class="startup"><h2>Startup pressure · PS1</h2><canvas id="startup-plot" role="img" aria-label="Median pressure on healthy and weak-leak test cycles. The shaded bands show the middle 50 percent."></canvas>
 <div class="reading"><span class="key">Healthy <b id="startup-healthy"></b></span><span class="key weak">Weak leak <b id="startup-weak"></b></span></div>
 <label for="startup-bin">Median pressure at <strong id="startup-time">0.7 s</strong> · bands show the middle 50%</label><input id="startup-bin" type="range" min="1" max="12" step="1" value="7" aria-label="Inspect startup pressure by time"></section></div>
-<div class="controls" id="replay-controls"><label>Explore cycles<select id="filter"><option value="all">All test cycles</option><option value="disagree">Models disagree at 5 s</option><option value="miss">Trees miss a weak leak at 5 s</option><option value="alarm">CNN false alarm at 5 s</option><option value="matrix" id="matrix-filter" hidden>Selected matrix cell</option></select></label><label>Test cycle<select id="cycle"></select></label><span class="small" id="available"></span></div>
-<div class="layout"><section class="panel"><div class="panelhead"><h2>Sensor traces</h2><output class="clock" id="clock">5 / 60 s</output></div>
+<div class="controls" id="replay-controls"><label>Explore cycles<select id="filter" disabled><option value="all">All test cycles</option><option value="disagree">Models disagree at 5 s</option><option value="miss">Trees miss a weak leak at 5 s</option><option value="alarm">CNN false alarm at 5 s</option><option value="matrix" id="matrix-filter" hidden>Selected matrix cell</option></select></label><label>Test cycle<select id="cycle" disabled></select></label><span class="small" id="available" role="status"></span></div>
+<div class="layout" id="replay" inert><section class="panel"><div class="panelhead"><h2>Sensor traces</h2><output class="clock" id="clock">5 / 60 s</output></div>
 <div class="chartlabel"><strong>Volume flow · FS1</strong><span class="unit" id="flowValue"></span></div><canvas id="flow" role="img" aria-label="Volume flow through the selected time, in litres per minute"></canvas>
 <div class="chartlabel"><strong>Pressure · PS1</strong><span class="unit" id="pressureValue"></span></div><canvas id="pressure" role="img" aria-label="Pressure through the selected time, in bar"></canvas>
 <label for="time" class="small">Elapsed time</label><input class="scrub" type="range" min="0" max="60" step="1" value="5" id="time" aria-label="Elapsed seconds">
@@ -43,9 +46,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 <section class="panel bench" id="bench"><div class="benchhead"><h2>Test results</h2><span class="small" id="testCount"></span></div><div class="tablewrap"><table><thead><tr><th>Model</th><th>Window</th><th>Macro F1</th><th>Weak recall</th><th>False alarms</th></tr></thead><tbody id="scores"></tbody></table></div>
 <details><summary>How the test works</summary><p>Each operating condition groups a cooler setting, valve setting, and accumulator pressure. Each group appears in exactly one partition. All cycles came from one laboratory rig. Macro F1 weights the three classes equally. Weak recall counts weak leaks assigned the exact weak class. False alarms count healthy cycles assigned either leakage class.</p></details></section>
 <footer>Adapted from N. Helwig, E. Pignanelli &amp; A. Schütze, <a href="https://doi.org/10.24432/C5CW21">Condition monitoring of hydraulic systems</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Signals aligned to 10 Hz and rounded for replay.</footer>
-</main><script type="application/json" id="replay-data" set:html={replayData} />
+</main><script type="application/json" id="replay-data" set:html={JSON.stringify(summary)} />
 <script is:inline>
-const data=JSON.parse(document.getElementById('replay-data').textContent);
+const data=JSON.parse(document.getElementById('replay-data').textContent);data.cases=[];
 const el=id=>document.getElementById(id);
 const names=['No leakage','Weak leakage','Severe leakage'];
 const horizons=[5,15,60];
@@ -136,6 +139,7 @@ function renderStartup(){
 }
 
 function openMatrixCycles(actual,predicted,model,windowIndex){
+ if(!data.cases.length)return;
  const matches=data.cases.filter(c=>c.truth===actual&&c.estimates[windowIndex][model][0]===predicted);
  const filter=el('matrix-filter');
  filter.textContent=names[actual]+' → '+names[predicted]+' · '+['Trees','CNN'][model]+' at '+horizons[windowIndex]+' s';
@@ -164,12 +168,16 @@ function renderMatrix(){
   return row;
  });
  el('matrix-body').replaceChildren(...rows);
- const correct=record.confusion.reduce((sum,counts,i)=>sum+counts[i],0),total=data.cases.length;
+ const correct=record.confusion.reduce((sum,counts,i)=>sum+counts[i],0),total=data.report.splits.test.cycles;
  el('matrix-summary').textContent=correct+' correct classifications · '+(total-correct)+' errors across '+total+' cycles';
 }
 
 el('matrix-model').onchange=renderMatrix;el('matrix-time').onchange=renderMatrix;
 el('startup-bin').oninput=renderStartup;
-window.addEventListener('resize',()=>{render();renderStartup();});
-populate();renderMatrix();renderStartup();
+window.addEventListener('resize',()=>{if(selected)render();renderStartup();});
+renderMatrix();renderStartup();
+el('available').textContent='Loading '+data.report.splits.test.cycles+' test cycles…';
+fetch('/data/pump-cycles.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(cases=>{
+ data.cases=cases;el('filter').disabled=el('cycle').disabled=false;el('replay').inert=false;populate();
+}).catch(()=>{el('available').textContent='The test cycles did not load. Reload the page to try again.';});
 </script></body></html>

@@ -1,13 +1,12 @@
 ---
 title: Jerk-limited motion planner
 when: Oct 2026
-order: 5
+order: 60
 placement: featured
 mirror: true
 roles: [robotics, controls, embedded, software]
 card:
-  - A planner for point-to-point moves within limits on velocity, acceleration, and jerk, with a live demo of why the jerk limit matters. Change the limits and watch a payload riding on the axis keep swinging after the stop, or come to rest with it.
-  - Matching the jerk ramps to the payload's period cancels the leftover vibration for a fraction of a second of move time. The C++ planner the demo shows is compiled and checked against the browser model on every change.
+  - Change an axis’s jerk limit and watch its payload swing after the stop. Match the ramp time to the payload period to cancel residual vibration.
 stack: C++17, TypeScript, Vitest, Playwright
 media:
   kind: figure

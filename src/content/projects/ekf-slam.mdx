@@ -1,0 +1,102 @@
+---
+title: EKF-SLAM rover
+when: Dec 2026
+order: 134
+placement: card
+roles: [robotics, software, controls]
+card:
+  - A simulated rover maps 16 identical posts. Across 100 runs, the filter cut median final position error from 21 cm to 4 cm compared with odometry alone.
+stack: C++17, TypeScript, extended Kalman filter, data association, Monte Carlo testing
+media:
+  kind: image
+  src: /assets/robotics/ekf-slam.webp
+  width: 800
+  height: 450
+  alt: A room of posts drawn in 3D, with the rover, its sensor's field of view, its true path, its drifting odometry, and the filter's estimate
+  caption: The rover partway around its loop, with the map it has built, from the live demo.
+links:
+  - label: Drive the rover
+    href: /projects/ekf-slam/
+    primary: true
+writeup:
+  sheet: 9
+  description: A simulated rover maps 16 identical posts while estimating its own position. Compare wheel odometry with an extended Kalman filter across 100 runs.
+  facts:
+    - label: Rover
+      value: Wheel odometry, range and bearing to posts within 3.5 m
+    - label: Filter
+      value: EKF-SLAM with gated matching, firmware/ekf_slam.hpp
+    - label: Browser model
+      value: src/lib/robotics/slam.ts, 10 Hz, 16 posts
+    - label: Checked by
+      value: Vitest, g++, 100-run Monte Carlo, Playwright, axe
+  instrument: slam
+---
+
+import Eq from '../../components/Eq.astro';
+
+Drag **Sensor noise the filter assumes** down to 0.4×. The rover's sensor hasn't changed, but the filter now believes it is more than twice as precise as it is. It starts rejecting good measurements of posts it already knows, and maps them a second time. Each amber dot is a post mapped twice.
+
+## The problem
+
+The rover's wheels tell it how far it went and how much it turned, with a few percent of error that adds up. Its sensor tells it the range and bearing to any post within 3.5&#8239;m and 70° of straight ahead, but not which post it is looking at. The rover has no map. It has to build one from posts it has never seen, while using that same map to correct its position. That is simultaneous localization and mapping.
+
+## The filter
+
+The extended Kalman filter keeps one estimate of everything: the rover's position and heading, and the position of every post it has mapped. It also keeps one covariance matrix for all of them together, so the filter knows not only how uncertain each post is, but how each post's error is tied to the rover's and to the others'. That correlation is what makes SLAM work: correcting the rover's position also corrects every post it was correlated with.
+
+Every 0.1&#8239;s, the odometry moves the rover's estimate and grows its uncertainty. Then each sighting of a post corrects everything, weighted by the Kalman gain
+
+<Eq n={1}><var>K</var> = <var>PH</var><sup>T</sup>(<var>HPH</var><sup>T</sup> + <var>R</var>)<sup>−1</sup></Eq>
+
+where <var>H</var> is the Jacobian of range and bearing with respect to the state, and <var>R</var> is the sensor noise. A post seen for the first time is added to the state, with a covariance carried over from the rover's own uncertainty and the sensor's.
+
+## Which post is which
+
+Before it can correct anything, the filter has to decide which mapped post a sighting belongs to. For each one it computes the Mahalanobis distance
+
+<Eq n={2}><var>d</var><sup>2</sup> = <var>ν</var><sup>T</sup><var>S</var><sup>−1</sup><var>ν</var></Eq>
+
+between the sighting and where that post should appear. Here <var>ν</var> is the difference and <var>S</var> = <var>HPH</var><sup>T</sup> + <var>R</var> is how uncertain that prediction is. If the nearest post falls inside the 99.9% χ² gate (13.8 for two degrees of freedom), the sighting goes to it. If even the nearest is beyond 99.9999% (27.6), the sighting starts a new post. Anything in between is dropped, because a wrong guess is worse than a lost measurement. A wrong match pulls the map toward a lie the filter then believes, and a duplicate post splits one landmark's evidence in two.
+
+My first gates, at 99% and 99.99%, mapped a post twice in 15 of 100 runs at the default noise. Widening them cut that to 1 in 100, without causing a single wrong match.
+
+## Closing the loop
+
+Without anything to correct it, odometry drifts. In the default run it ends 29&#8239;cm from the truth. The filter's position uncertainty grows on the long stretches between sightings, and its 95% ellipse in Figure 1 grows with it. At 35.7&#8239;s the rover comes back around and sees a post it mapped in its first 20 seconds. That one sighting ties the present to the start of the map: the rover's position uncertainty drops from 7.5&#8239;cm two seconds before to 4.0&#8239;cm two seconds after, and the posts mapped along the way shift with it. The strip under the map plots the true error and the filter's own 95% bound on it.
+
+## Is it honest about its uncertainty?
+
+A filter can be accurate and still be wrong about how accurate it is, and a filter that is overconfident is the one that makes mapping mistakes. The test for this is the normalized estimation error squared,
+
+<Eq n={3}><var>ε</var> = <var>e</var><sup>T</sup><var>P</var><sup>−1</sup><var>e</var></Eq>
+
+where <var>e</var> is the true error in the rover's pose and <var>P</var> is the filter's covariance for it. If the filter's covariance is right, <var>ε</var> averages to 3, the number of pose states. Averaged over 100 runs with different random errors, it is 3.04. With the assumed sensor noise at 0.4×, it averages 18: the filter is six times too sure of itself, and every one of 20 runs maps posts twice.
+
+| Over 100 runs | Median | 95th percentile |
+| --- | --- | --- |
+| Final position error, EKF | 4.0 cm | 8.5 cm |
+| Final position error, odometry alone | 21.3 cm | 53.7 cm |
+| Map error, RMS | 3.2 cm | 6.3 cm |
+
+The filter ends closer than odometry in 99 of 100 runs, and 99 of 100 pass every requirement: final error under 15&#8239;cm, map error under 10&#8239;cm, and no map mistakes. The one that fails maps a single post twice.
+
+## The C++
+
+The panel shows `firmware/ekf_slam.hpp`. It holds up to 24 posts in fixed-size arrays, allocates nothing, and throws nothing. It works in `double`, because with up to 51 states and thousands of updates, `float` rounding builds up in the covariance. The tests compile it with `-Wall`, `-Wextra`, `-Wpedantic`, `-Wconversion`, `-Wdouble-promotion`, and `-Werror` and replay the exact odometry and measurements from four browser runs through it, including one with heavy wheel slip and one with an overconfident filter. They require every association decision to match, about 1,500 per run, and the final state to agree within 10<sup>−9</sup>.
+
+## How it is tested
+
+- **The filter.** It maps all 16 posts exactly once on the default run. It beats odometry and passes every requirement in at least 95 of 100 runs, and its average NEES over 100 runs falls between 2.5 and 3.6. An overconfident filter duplicates posts. Loop closure shrinks the uncertainty, the covariance stays symmetric with a positive diagonal, and a sighting between the gates is dropped.
+- **The C++.** The same associations and the same final state on four replayed runs.
+- **The page.** Playwright moves the sliders, starts new runs, and checks the readouts. axe checks accessibility.
+
+## Limits of the model
+
+The posts are points the sensor never misses inside its range, and nothing else in the room produces false sightings, which real lidar and cameras do. The rover follows its route exactly, and only the wheel readings are wrong, so the loop always closes in truth. The cost of EKF-SLAM grows with the square of the number of landmarks, which is fine for 16 posts and is why large maps use graph-based methods or particle filters instead. EKF-SLAM is also known to grow overconfident on long runs, because each update linearizes around an estimate that is itself wrong. I wrote this simulation for this portfolio, and none of it is data from a real rover.
+
+## References
+
+- S. Thrun, W. Burgard, and D. Fox, *Probabilistic Robotics*. MIT Press, 2005, chapter 10.
+- H. Durrant-Whyte and T. Bailey, "Simultaneous localization and mapping: part I," *IEEE Robotics & Automation Magazine*, vol. 13, no. 2, pp. 99–110, 2006.
+- Y. Bar-Shalom, X. R. Li, and T. Kirubarajan, *Estimation with Applications to Tracking and Navigation*. Wiley, 2001 (the NEES test).

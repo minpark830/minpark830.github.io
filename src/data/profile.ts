@@ -1,6 +1,6 @@
 /** Results, skills, and education: the parts of the home page that are lists. */
 
-export interface Result {
+interface Result {
   /** the measured change, set in the first column */
   amount: string;
   /** what changed */
@@ -13,22 +13,22 @@ export interface Result {
 export const results: Result[] = [
   {
     amount: '30% faster',
-    what: 'trajectory generation, on average',
+    what: 'trajectory generation on average',
     where: { label: 'Varian', href: '#varian' },
   },
   {
     amount: '75% less',
-    what: 'test time for a splitter box, with a test board I designed',
-    where: { label: 'Stryker Interventional Spine', href: '#stryker-spine' },
+    what: 'time to test a splitter box',
+    where: { label: 'Stryker', href: '#stryker-spine' },
   },
   {
-    amount: '102 of 102',
-    what: 'weak leaks caught by a CNN, with 1 false alarm on 322 healthy cycles',
-    where: { label: 'Held-out pump evaluation', href: '/pump-leakage/' },
+    amount: '102/102',
+    what: 'weak leaks detected, 1 false alarm in 322 healthy cycles',
+    where: { label: 'Pump leakage study', href: '/pump-leakage/' },
   },
   {
     amount: '3 drones',
-    what: 'flight-tested in triangle and line formations',
+    what: 'flown in line and triangle formations',
     where: { label: 'Crazyflie swarm', href: '/projects/swarm/' },
   },
 ];
@@ -67,7 +67,7 @@ export const skills: { group: string; items: string }[] = [
   { group: 'Data and cloud', items: 'AWS, Microsoft Azure, Firebase, Power Automate' },
 ];
 
-export interface School {
+interface School {
   name: string;
   when: string;
   degree: string;

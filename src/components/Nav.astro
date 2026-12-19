@@ -15,15 +15,18 @@ const sections = [
 ] as const;
 ---
 
-<header class:list={['nav no-print', { 'home-nav': home }]} id="top">
+<header class="nav no-print" id="top">
   <div class="wrap nav-inner">
-    <a class="brand" href={home ? '#top' : '/'}>{site.name}</a>
+    <a class="brand" href={home ? '#top' : '/'} aria-label={site.name}>
+      <svg viewBox="0 0 45 28" width="39" height="26" aria-hidden="true"><path d="M3 26V4l10 12L23 4v22m8 0V5h5a6 6 0 0 1 0 12h-5" stroke="currentColor" stroke-width="4.4" stroke-linejoin="round" fill="none"/><circle cx="13" cy="24" r="2.4" fill="var(--signal)"/></svg>
+      {site.name}
+    </a>
     <nav aria-label="Sections">
       <ul>
         {sections.map(([id, label]) => <li><a href={home ? `#${id}` : `/#${id}`}>{label}</a></li>)}
       </ul>
     </nav>
-    <a class="nav-resume" href={site.resume} target="_blank" rel="noopener">Resume</a>
+    <a class="nav-resume" href={site.resume} target="_blank" rel="noopener">Resume <span aria-hidden="true">↗</span></a>
     <button class="theme-btn" id="theme-btn" type="button" aria-label="Switch to dark theme" title="Switch theme">
       <svg viewBox="0 0 20 20" aria-hidden="true">
         <circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.6"></circle>
@@ -38,66 +41,57 @@ const sections = [
     position: sticky;
     top: env(safe-area-inset-top, 0px);
     z-index: 20;
-    background: var(--bg);
-    border-bottom: 1px solid var(--rule);
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
     view-transition-name: site-nav;
   }
-  .home-nav {
-    --nav-ink: #ecf8f7;
-    --nav-muted: #c1d6dd;
-    --nav-line: #3b5962;
-    --nav-accent: #9bf2d9;
-    background: rgb(9 24 33 / .96);
-    border-color: #24414b;
+  @supports (backdrop-filter: blur(12px)) {
+    .nav { background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(12px) saturate(1.4); }
   }
-  .home-nav .brand, .home-nav .nav-resume, .home-nav .theme-btn { color: var(--nav-ink); }
-  .home-nav .nav-resume, .home-nav .theme-btn { border-color: var(--nav-line); }
-  .home-nav :is(.nav-resume,.theme-btn):hover { border-color: var(--nav-accent); }
-  .home-nav ul a { color: var(--nav-muted); }
-  .home-nav ul a:hover, .home-nav ul a[aria-current='location'] { color: var(--nav-ink); text-decoration-color: var(--nav-accent); }
-  .home-nav :focus-visible { outline-color: var(--nav-accent); }
-  @media (min-width: 851px) {
-    @supports (backdrop-filter: blur(10px)) { .home-nav { background: rgb(9 24 33 / .91); backdrop-filter: blur(10px); } }
+  .nav::after { content: ''; position: absolute; inset: auto 0 0; border-bottom: 1px solid var(--rule); opacity: .8; }
+  .nav-inner { display: flex; align-items: center; gap: 28px; min-height: var(--nav-h); }
+  .brand {
+    display:inline-flex; align-items:center; gap:12px; color: var(--fg); font-weight: 680; font-stretch: var(--wide); letter-spacing: -0.02em;
+    text-decoration: none; white-space: nowrap;
   }
-  .nav-inner { display: flex; align-items: center; gap: 28px; min-height: 56px; }
-  .brand { color: var(--fg); font-weight: 700; text-decoration: none; letter-spacing: -0.01em; white-space: nowrap; }
-  nav { margin-left: auto; }
+  nav { margin-inline:auto; }
   ul { display: flex; gap: 26px; list-style: none; margin: 0 0 0 auto; padding: 0; }
-  ul a { color: var(--fg-2); text-decoration: none; font-size: var(--fs-ui); padding-block: 6px; }
+  ul a { font-weight:540; color: var(--fg-2); text-decoration: none; font-size: var(--fs-ui); padding-block: 6px; }
   ul a:hover { color: var(--fg); }
-  ul a[aria-current='location'] {
-    color: var(--fg);
-    text-decoration: underline;
-    text-decoration-color: var(--sel);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 8px;
-  }
+  ul a[aria-current='location'] { color:var(--fg); text-decoration:underline 2px var(--signal); text-underline-offset:7px; }
   .nav-resume {
-    display: inline-flex; align-items: center; height: 32px; padding: 0 12px;
-    border: 1px solid var(--rule); border-radius: var(--radius);
-    color: var(--fg); font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap;
+    display: inline-flex; align-items: center; height: 38px; padding: 0 15px; gap:9px;
+    border-radius: 7px; background: var(--fg); color: var(--bg);
+    font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;
   }
-  .nav-resume:hover { border-color: var(--fg); }
+  .nav-resume:hover { background: var(--fg-2); }
   .theme-btn {
-    display: inline-grid; place-items: center; width: 32px; height: 32px; margin-left: -16px; padding: 0;
-    border: 1px solid var(--rule); border-radius: var(--radius); background: transparent; color: var(--fg);
+    display: inline-grid; place-items: center; width: 38px; height: 38px; margin-left: -18px; padding: 0;
+    border: 1px solid var(--rule); border-radius: 50%; background: transparent; color: var(--fg);
     cursor: pointer;
   }
   .theme-btn:hover { border-color: var(--fg); }
   .theme-btn svg { width: 16px; height: 16px; }
-  /* On narrow screens the sections move to a second row that scrolls sideways. */
+  /* Keep every section visible in a second row on small screens. */
   @media (max-width: 900px) {
-    .nav-inner { flex-wrap: wrap; column-gap: 12px; row-gap: 0; }
-    .brand { margin-right: auto; min-height: 56px; display: inline-flex; align-items: center; }
+    .nav-inner { flex-wrap: wrap; column-gap: 12px; row-gap: 0; min-height: 0; }
+    .brand { margin-right: auto; min-height: 58px; display: inline-flex; align-items: center; }
     .theme-btn { margin-left: 0; }
     nav {
       order: 3; flex-basis: calc(100% + 2 * var(--gutter)); margin: 0 calc(-1 * var(--gutter));
       overflow-x: auto; scrollbar-width: none;
     }
     nav::-webkit-scrollbar { display: none; }
-    ul { margin: 0; padding: 0 var(--gutter) 9px; gap: 22px; }
-    ul a { white-space: nowrap; font-size: 14px; }
+    ul { margin: 0; padding: 0 var(--gutter) 10px; justify-content:space-between; gap:6px; }
+    ul a { white-space: nowrap; font-size:clamp(11.5px,3.55vw,14px); }
   }
+  @media (max-width:480px) {
+    .nav-inner { column-gap:8px; }
+    .brand { gap:7px; font-size:14px; }
+    .brand svg { width:31px; }
+    .nav-resume { height:34px; padding:0 10px; }
+    .theme-btn { width:34px; height:34px; }
+  }
+  @media (max-width:355px) { .brand svg { display:none; } }
 </style>
 
 <script>
@@ -126,21 +120,25 @@ const sections = [
 
   // On the home page, mark the section in view.
   const links = [...document.querySelectorAll<HTMLAnchorElement>('.nav ul a[href^="#"]')];
-  if (links.length && 'IntersectionObserver' in window) {
+  if (links.length) {
     const byId = new Map(links.map((a) => [a.hash.slice(1), a]));
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          links.forEach((a) => a.removeAttribute('aria-current'));
-          byId.get(e.target.id)?.setAttribute('aria-current', 'location');
-        }
-      },
-      { rootMargin: '-40% 0px -55% 0px' },
-    );
-    byId.forEach((_a, id) => {
-      const s = document.getElementById(id);
-      if (s) io.observe(s);
-    });
+    const sections = [...byId.keys()].map((id) => document.getElementById(id)!);
+    let pending = false;
+    const update = () => {
+      pending = false;
+      const atEnd = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 3;
+      const active = atEnd ? sections.at(-1) : sections.filter(s => s.getBoundingClientRect().top <= innerHeight * .34).at(-1);
+      for (const link of links) {
+        if (active && link === byId.get(active.id)) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
+    };
+    const schedule = () => {
+      if (!pending) requestAnimationFrame(update);
+      pending = true;
+    };
+    addEventListener('scroll', schedule, { passive: true });
+    addEventListener('resize', schedule);
+    update();
   }
 </script>

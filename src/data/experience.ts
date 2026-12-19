@@ -1,4 +1,4 @@
-export interface Job {
+interface Job {
   /** anchor id, so results and other pages can link to the entry */
   id: string;
   org: string;
@@ -11,7 +11,7 @@ export interface Job {
   writeup?: { href: string; label: string };
 }
 
-export interface SmallRole {
+interface SmallRole {
   title: string;
   when: string;
   desc: string;
@@ -25,8 +25,8 @@ export const jobs: Job[] = [
     place: 'Palo Alto, CA',
     when: 'May 2026 – present',
     bullets: [
-      'Build and unit-test servo and motor control, optimization, and path and treatment-planning algorithms in C++ and Python for radiotherapy machines, improving servo performance and motion accuracy.',
-      'Made trajectory generation 30% faster on average by optimizing the planning algorithms.',
+      'Optimized motion planning for radiotherapy machines, making trajectory generation 30% faster on average.',
+      'Develop and unit-test servo control and treatment planning algorithms in C++ and Python.',
     ],
     techniques:
       'two-degree-of-freedom PID with feedforward, disturbance observers, jerk-limited trajectory generation.',
@@ -38,8 +38,8 @@ export const jobs: Job[] = [
     place: 'Philadelphia, PA',
     when: 'Aug 2025 – present',
     bullets: [
-      'Writing a research paper on multi-agent payload control: literature synthesis, problem formulation, and analysis of trajectory generation and controller performance.',
-      'Built and configured a Crazyflie test framework with ROS 2 and Docker for evaluating trajectories and controllers, so aerial-robotics experiments can be reproduced and validated.',
+      'Developed a ROS 2 and Docker test framework to repeat trajectory and controller experiments on Crazyflie drones.',
+      'Writing a paper on how teams of drones control a shared payload, with a focus on trajectory generation and controller performance.',
     ],
   },
   {
@@ -49,10 +49,10 @@ export const jobs: Job[] = [
     place: 'San Luis Obispo, CA',
     when: 'Sep 2024 – Jun 2025',
     bullets: [
-      'Co-developed leader-follower formation control (triangle and line formations) for a three-drone Crazyflie swarm, flight-tested in the lab.',
-      "Wrote the leader drone's firmware apps in C as FreeRTOS tasks, including a peer-to-peer radio version that takes the ground station out of the loop, and a Python FastAPI ground server with a WebSocket link to each drone.",
+      'Co-developed and flight-tested a controller that kept three Crazyflie drones in line and triangle formations.',
+      "Wrote the leader’s C firmware, a peer-to-peer radio link, and a Python ground server with WebSocket connections to each drone.",
     ],
-    writeup: { href: '/projects/swarm/', label: 'Read the write-up on the swarm controller' },
+    writeup: { href: '/projects/swarm/', label: 'See the flight tests and firmware' },
   },
   {
     id: 'stryker-endoscopy',
@@ -74,9 +74,8 @@ export const jobs: Job[] = [
     when: 'Jun – Sep 2023',
     bullets: [
       'Designed the schematic and PCB layout of an Arduino-integrated test board in Altium Designer, cutting MultiGen 2 splitter box test time by 75%.',
-      "Made the board's schematic symbols and footprints by hand, chose parts to meet power and cost requirements, and generated the bill of materials for purchasing.",
+      "Created schematic symbols and footprints, selected parts to meet power and cost limits, and documented the board for R&D and purchasing.",
       'Tested and verified EMC and power compliance of RF ablation console PCBAs to IEC 60601.',
-      'Wrote the documentation for the MultiGen 2 test board used by R&D teams.',
     ],
   },
 ];

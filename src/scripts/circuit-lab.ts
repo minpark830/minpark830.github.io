@@ -65,6 +65,8 @@ const current = document.querySelector<HTMLInputElement>('#monitor-current');
 const currentPlot = document.querySelector<HTMLCanvasElement>('#monitor-plot');
 
 if (current && currentPlot) {
+  const load = new URLSearchParams(location.search).get('ma');
+  if (load && /^\d{1,3}$/.test(load) && Number(load) <= 500) current.value = load;
   const render = () => {
     const milliamps = Number(current.value);
     const point = estimateCurrent(milliamps);

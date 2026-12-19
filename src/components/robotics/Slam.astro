@@ -1,0 +1,110 @@
+---
+// The live EKF-SLAM rover: one and a quarter laps of a room full of posts,
+// mapped as it goes. The filter source is firmware/ekf_slam.hpp, the file
+// the unit tests compile and replay the same inputs through.
+import { Code } from 'astro:components';
+import source from '../../../firmware/ekf_slam.hpp?raw';
+import ReqCell from './ReqCell.astro';
+import { DEFAULT_SETTINGS, GATE, RANGES, REQUIREMENTS, advise, runSlam } from '../../lib/robotics/slam';
+import '../../styles/instrument.css';
+import '../../styles/robotics.css';
+
+interface Props {
+  label: string;
+  captionId: string;
+}
+const { label, captionId } = Astro.props;
+const run = runSlam(DEFAULT_SETTINGS);
+const nb = ' ';
+const cm = (m: number) => `${(m * 100).toFixed(1)}${nb}cm`;
+const sliders = [
+  ['sl-slip', 'Wheel slip', '×', DEFAULT_SETTINGS.slip, RANGES.slip],
+  ['sl-sensor', 'Sensor noise', '×', DEFAULT_SETTINGS.sensor, RANGES.sensor],
+  ['sl-assumed', 'Sensor noise the filter assumes', '×', DEFAULT_SETTINGS.assumed, RANGES.assumed],
+] as const;
+---
+
+<figure class="robot instrument" id="slam" aria-labelledby={captionId}>
+  <div class="inst-grid">
+    <div class="scope">
+      <div class="annun">
+        <ReqCell id="sl-final" label="Final position error" value={cm(run.finalError)} limit={`odometry alone: ${cm(run.odomError)}; limit ${cm(REQUIREMENTS.finalError)}`} pass={run.finalError < REQUIREMENTS.finalError} />
+        <ReqCell id="sl-map" label="Map error, RMS" value={cm(run.mapRms)} limit={`over ${run.landmarks.length} posts, limit ${cm(REQUIREMENTS.mapRms)}`} pass={run.mapRms < REQUIREMENTS.mapRms} />
+        <ReqCell id="sl-mistakes" label="Map mistakes" value={String(run.wrong + run.duplicates)} limit="duplicate or wrongly matched posts, limit 0" pass={run.wrong + run.duplicates === 0} />
+      </div>
+      <div class="view">
+        <canvas class="gl" aria-hidden="true"></canvas>
+        <canvas id="sl-view" class="overlay" role="img" aria-label="Top view of a room with posts. A rover drives a loop; its true path, its odometry, and the filter's estimate are drawn with the map it builds. The readouts above give the results."></canvas>
+      </div>
+      <div class="plot strip">
+        <svg id="sl-strip" viewBox="0 0 640 130" role="img" aria-label="Position error over time for the filter and for odometry alone, with the filter's own two-sigma bound."></svg>
+      </div>
+      <div class="scope-foot">
+        <div class="legend" aria-hidden="true">
+          <span class="lg lg-ref">True path</span>
+          <span class="lg lg-warn">Odometry only</span>
+          <span class="lg lg-pos">EKF estimate and map</span>
+        </div>
+        <p class="advice ok" id="sl-advice">{advise(run, DEFAULT_SETTINGS)}</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <fieldset class="gains">
+        <legend>Noise</legend>
+        {sliders.map(([id, name, unit, v, r]) => (
+          <div class="gain-row slam-row">
+            <label for={id}><span class="gname">{name}</span></label>
+            <input type="range" id={id} min={r.min} max={r.max} step={r.step} value={v} />
+            <output id={`${id}-out`} for={id}>{v.toFixed(2)}{unit}</output>
+          </div>
+        ))}
+      </fieldset>
+      <div class="opts">
+        <span class="gname" id="sl-seed">Run 1</span>
+        <div class="buttons">
+          <button type="button" class="btn-text" id="sl-new">New run</button>
+          <button type="button" class="btn-text" id="sl-replay">Replay</button>
+          <button type="button" class="btn-text" id="sl-reset">Reset</button>
+        </div>
+      </div>
+
+      <div class="code code-live">
+        <div class="code-head"><span class="file">noise.hpp</span><span>follows the sliders</span></div>
+        <pre tabindex="0"><code><span class="k">constexpr</span> slam::Noise kNoise = {"{"}
+  <span class="n" id="sl-c-odo">0.060, 0.060, 0.030</span>, <span class="c">// odometry</span>
+  <span class="n" id="sl-c-sen">0.050, 0.026</span>       <span class="c">// m, rad</span>
+{"}"}; <span class="c">// gates: χ² {GATE.accept}, {GATE.fresh}</span></code></pre>
+      </div>
+
+      <details class="source">
+        <summary><span class="when-closed">Show the filter source</span><span class="when-open">Hide the filter source</span></summary>
+        <div class="code">
+          <div class="code-head"><span class="file">ekf_slam.hpp</span><span>C++17, compiled in CI</span></div>
+          <Code code={source.trimEnd()} lang="cpp" theme="css-variables" />
+        </div>
+      </details>
+    </div>
+  </div>
+  <p class="sr-only" id="sl-status" aria-live="polite"></p>
+  <figcaption id={captionId}>
+    <b>{label}.</b> A rover with noisy wheel odometry and a range-and-bearing sensor drives one and a quarter laps
+    of a 10 × 8&#8239;m room, mapping 16 posts it has never seen and does not know apart. Ellipses show the filter's
+    95% uncertainty. Change the noise, or start a new run with different random errors.
+  </figcaption>
+</figure>
+
+<style>
+  #slam .view { aspect-ratio: 5 / 4; }
+  .slam-row { grid-template-columns: 150px minmax(0, 1fr) 58px; }
+  .slam-row label { white-space: normal; line-height: 1.3; }
+  @media (max-width: 640px) {
+    .slam-row { grid-template-columns: 96px minmax(0, 1fr) 52px; }
+    .slam-row .gname { display: inline; font-size: 12px; }
+  }
+</style>
+
+<script>
+  import { mountSlam } from '../../scripts/robotics/slam';
+  mountSlam();
+</script>

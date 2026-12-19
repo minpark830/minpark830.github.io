@@ -46,7 +46,7 @@ export const PLANT = {
 
 export const SAMPLES = Math.round(PLANT.T / PLANT.ts);
 export const I_UP = Math.round(PLANT.tUp / PLANT.ts);
-export const I_DOWN = Math.round(PLANT.tDown / PLANT.ts);
+const I_DOWN = Math.round(PLANT.tDown / PLANT.ts);
 export const I_LOAD = Math.round(PLANT.tLoad / PLANT.ts);
 
 export const DEFAULT_GAINS: Gains = { kp: 15, ki: 35, kd: 0.4 };
@@ -159,7 +159,7 @@ export function simulate(g: Gains, noisy = false): Response {
   return { y, u };
 }
 
-export interface Metrics {
+interface Metrics {
   /** peak overshoot of the step, before the load arrives [%] */
   overshootPct: number;
   /** time from the step until the response stays within 2 %; null if it never settles before the load [s] */
@@ -197,7 +197,7 @@ export interface Verdict {
   all: boolean;
 }
 
-export function judge(m: Metrics): Verdict {
+function judge(m: Metrics): Verdict {
   const overshoot = m.overshootPct <= REQUIREMENTS.overshootPct;
   const settling = m.settlingS !== null && m.settlingS <= REQUIREMENTS.settlingS;
   const load = m.loadErrorPct <= REQUIREMENTS.loadErrorPct;

@@ -35,7 +35,7 @@ export interface State {
   a: number;
 }
 
-export interface Plan {
+interface Plan {
   distance: number;
   /** duration of each of the seven phases [s] */
   phases: readonly number[];

@@ -31,11 +31,7 @@ def card(image, name):
     save(background.convert("RGB"), name)
 
 if not sys.argv[2:]:
-    assembly=render("assembly")
-    save(assembly,"pcb-assembly")
-    save(assembly.resize((520,415),Image.Resampling.LANCZOS),"pcb-assembly-small",77)
-    save(render("exploded"),"pcb-exploded")
-    card(assembly,"current-monitor")
+    card(render("assembly"),"current-monitor")
     card(render("rs485"),"rs485-interface")
     card(render("warehouse"),"warehouse-detour")
 

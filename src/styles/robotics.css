@@ -1,0 +1,25 @@
+/* Shared by the four robotics instruments: a 3D or 2D view on the dark
+   display, a strip chart under it, and the usual control panel. */
+.robot .view { position: relative; aspect-ratio: 16 / 10; border: 1px solid var(--scr-grid-2); border-radius: var(--radius); overflow: hidden; }
+.robot .view canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* the solids are drawn in WebGL underneath; lines, labels, and input are on the canvas above */
+.robot .view canvas.overlay { touch-action: pan-y; cursor: grab; }
+.robot .view canvas.overlay:active { cursor: grabbing; }
+/* the view clips its children, so draw the focus ring inside the edge */
+.robot .view canvas.overlay:focus-visible { outline-offset: -3px; }
+.robot .view { background: var(--scr-bg); }
+.robot .view .hint3d { position: absolute; right: 10px; bottom: 8px; font-size: 11.5px; color: var(--scr-dim); pointer-events: none; }
+.robot .strip { margin-top: 8px; }
+.robot select {
+  width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--rule); border-radius: var(--radius);
+  background: var(--bg); color: var(--fg); font: 500 15px var(--font-sans);
+}
+.robot .field { display: grid; gap: 6px; }
+.robot .field label { font-weight: 600; font-size: var(--fs-ui); }
+.robot .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.robot .lg-ref::before { border-top-style: dashed; border-color: var(--scr-magenta); }
+.robot .lg-warn::before { border-color: var(--scr-amber); }
+@media (max-width: 640px) {
+  .robot .view { aspect-ratio: 4 / 3; }
+  .robot .view .hint3d { display: none; }
+}

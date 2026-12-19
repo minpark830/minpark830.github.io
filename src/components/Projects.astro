@@ -1,86 +1,71 @@
 ---
-import Section from './Section.astro';
 import ProjectCard from './ProjectCard.astro';
 import { projects } from '../lib/sheets';
 import { roleIds, roles } from '../data/site';
 
+const picks = ['desk-dozer','pump-leakage','quadrotor','swarm','dac','model-atlas'];
 const all = (await projects()).filter((p) => p.data.placement !== 'unlisted');
-const cards = all.filter((p) => p.data.placement === 'featured' || p.data.placement === 'card');
-const rows = all.filter((p) => p.data.placement === 'row');
+const rank = (id: string) => picks.includes(id) ? picks.indexOf(id) : picks.length;
+all.sort((a,b) => rank(a.id) - rank(b.id));
 
-// Number drawings and videos in page order.
 let figures = 0;
 let videos = 0;
-const labels = new Map(
-  cards.map((p) => [p.id, p.data.media?.kind === 'video' ? `Video ${++videos}` : p.data.media?.kind === 'figure' ? `Figure ${++figures}` : '']),
-);
-const count = (role: string) => all.filter((p) => p.data.roles.some((r) => r === role)).length;
+const choices = [
+  ['', 'Featured'], ['all', 'All roles'],
+  ...roleIds.map((id) => [id, roles[id].label] as const),
+] as const;
 ---
 
-<Section id="projects" title="Projects">
-  <p class="sec-lede">Browse the demos, source code, and verification results by role.</p>
-
-  <!-- Without JavaScript the filter stays hidden and every project shows. -->
+<section class="wrap" id="projects" aria-labelledby="h-projects">
+  <div class="heading">
+    <h2 id="h-projects">Projects</h2>
+    <input type="search" id="project-search" placeholder={`Search all ${all.length} projects`} aria-label="Search projects by title or skill" maxlength="100" hidden />
+  </div>
   <fieldset class="filter no-print" id="role-filter" hidden>
-    <legend>Show projects for</legend>
+    <legend class="sr-only">Show projects for</legend>
     <div class="choices">
-      <label><input type="radio" name="for" value="" checked /><span>All roles</span><span class="count">{all.length}</span></label>
-      {roleIds.map((r) => (
-        <label><input type="radio" name="for" value={r} /><span>{roles[r].label}</span><span class="count">{count(r)}</span></label>
+      {choices.map(([id,label]) => (
+        <label>
+          <input type="radio" name="for" value={id} checked={id === ''} />
+          <span>{label}</span>
+          {id === 'all' && <small>{all.length}</small>}
+        </label>
       ))}
     </div>
   </fieldset>
-  <p class="role-note" id="role-note" aria-live="polite"></p>
-
-  <div slot="after">
-    <div class="proj-grid" id="proj-grid">
-      {cards.map((p) => <ProjectCard entry={p} label={labels.get(p.id) ?? ''} />)}
-    </div>
-    {rows.length > 0 && (
-      <div class="more" id="more-projects">
-        <h3 class="sub">More projects</h3>
-        <ul class="rows">
-          {rows.map((p) => (
-            <li data-roles={p.data.roles.join(' ')}>
-              <span class="r-title">{p.data.title}</span>
-              <span class="when">{p.data.when}</span>
-              <span class="r-desc">{p.data.card.join(' ')}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    )}
+  <p class="sr-only" id="role-note" aria-live="polite"></p>
+  <div class="proj-grid" id="proj-grid">
+    {all.map((p) => (
+      <ProjectCard entry={p} picked={picks.includes(p.id)} label={p.data.media?.kind === 'video' ? `Video ${++videos}` : p.data.media?.kind === 'figure' ? `Figure ${++figures}` : ''} />
+    ))}
   </div>
-</Section>
+  <p id="no-results" hidden>No matching projects. Try another skill or <button type="button" class="btn-text">clear filters</button></p>
+  <button id="browse-all" class="btn btn-secondary no-print" type="button" hidden>View all {all.length} projects <span aria-hidden="true">↓</span></button>
+</section>
 
 <style>
-  #projects { padding-top: clamp(46px, 6vw, 70px); }
-  .filter { border: 0; padding: 0; margin: 24px 0 0; min-width: 0; }
-  legend { padding: 0; font-weight: 700; font-size: var(--fs-ui); margin-bottom: 10px; }
-  .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+  #projects { margin-top:clamp(50px,6vw,80px); }
+  .heading,.choices { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+  .heading { justify-content:space-between; }
+  h2 { margin:0; font-size:clamp(32px,4vw,52px); letter-spacing:-.045em; line-height:1.1; }
+  input[type=search] { width:min(52%, 300px); font:inherit; font-size:16px; border:1px solid var(--fg-3); padding:10px 12px; background:transparent; color:inherit; border-radius:8px; }
+  input::placeholder { color:var(--fg-3); opacity:1; }
+  .filter { border:0; padding:0; margin:24px 0 0; min-width:0; }
   label {
-    position: relative; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px;
-    border: 1px solid var(--rule); border-radius: 24px; background: var(--bg); cursor: pointer;
-    font-size: var(--fs-ui); font-weight: 700; color: var(--fg); user-select: none;
+    position:relative; display:inline-flex; align-items:center; gap:6px; padding:6px 14px;
+    border:1px solid var(--rule); border-radius:32px; cursor:pointer; font-size:14px; font-weight:550;
   }
-  label:hover { border-color: var(--fg); }
-  input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-  .count { color: var(--fg-3); font-weight: 400; font-variant-numeric: tabular-nums; }
-  label:has(input:checked) { background: var(--fg); border-color: var(--fg); color: var(--bg); }
-  label:has(input:checked) .count { color: inherit; opacity: 0.75; }
-  label:has(input:focus-visible) { outline: 2px solid var(--sel); outline-offset: 2px; }
-  .role-note { margin: 12px 0 0; min-height: 3.2em; font-size: var(--fs-ui); color: var(--fg-2); max-width: 74ch; }
-
-  .proj-grid {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: clamp(14px, 2.3vw, 29px); row-gap: 0; margin-top: 11px;
-  }
-  .more { margin-left: calc(var(--rail) + var(--rail-gap)); max-width: var(--measure); }
-  .more .sub { margin-top: 8px; }
-
-  @media (max-width: 900px) {
-    .proj-grid { grid-template-columns: minmax(0, 1fr); margin-top: 28px; }
-    .more { margin-left: 0; }
+  label:hover { border-color:var(--fg); }
+  input[type=radio] { position:absolute; inset:0; margin:0; opacity:0; cursor:pointer; }
+  label:has(:checked) { background:var(--fg); border-color:var(--fg); color:var(--bg); }
+  label:has(:focus-visible) { outline:2px solid var(--sel); outline-offset:2px; }
+  .proj-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr)); gap:40px clamp(18px,2.2vw,32px); margin-top:32px; }
+  #browse-all { cursor:pointer; display:flex; margin:40px auto 0; }
+  @media(max-width:650px) {
+    .choices { gap:6px; }
+    label { font-size:13px; padding:6px 10px; }
+    input[type=search] { width:100%; }
+    .filter { margin-top:14px; }
   }
 </style>
 

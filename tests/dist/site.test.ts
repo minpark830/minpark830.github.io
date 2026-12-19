@@ -50,8 +50,12 @@ describe('the built site', () => {
       '/ml/evidence-search/',
       '/ml/exact-decoding/',
       '/ml/from-scratch/',
+      '/projects/arm-ik/',
+      '/projects/balance-lqr/',
+      '/projects/ekf-slam/',
       '/projects/fotomagic/',
       '/projects/motion/',
+      '/projects/quadrotor/',
       '/projects/servo/',
       '/projects/swarm/',
       '/pump-leakage/',
@@ -113,6 +117,22 @@ describe('the built site', () => {
     });
   }
 
+  it('keeps the pump replay page small and serves its 526 cycles as a separate file', () => {
+    const page = html.get(join(DIST, 'pump-leakage/index.html'))!;
+    expect(page.length).toBeLessThan(64 * 1024);
+    expect(page).toContain('href="/data/pump-cycles.json"');
+    const cycles = JSON.parse(readFileSync(join(DIST, 'data/pump-cycles.json'), 'utf8')) as unknown[];
+    expect(cycles).toHaveLength(526);
+  });
+
+  it('gives every page an icon, so browsers do not ask for a missing /favicon.ico', () => {
+    for (const [file, source] of html) {
+      const icon = source.match(/<link rel="icon" href="([^"]+)"/);
+      expect(icon, urlOf(file)).not.toBeNull();
+      expect(resolve(icon![1]!), urlOf(file)).not.toBeNull();
+    }
+  });
+
   it('lists every page except the 404 page in the sitemap', () => {
     const sitemap = readFileSync(join(DIST, 'sitemap-0.xml'), 'utf8');
     for (const page of pages.map(urlOf).filter((u) => u !== '/404.html')) {
@@ -127,9 +147,31 @@ describe('the built site', () => {
     const css = files.filter((f) => f.endsWith('.css')).reduce((n, f) => n + gz(f), 0);
     const home = gz(join(DIST, 'index.html'));
     // Budgets in gzipped bytes. Raise them on purpose, not by accident.
-    expect(js).toBeLessThan(12_000);
+    // 48 KB in all since the four robotics instruments (about 5 KB each) and
+    // their shared WebGL renderer (about 3.5 KB, cached across the four pages).
+    // Each page loads only its own scripts, which the next test holds to 14 KB.
+    expect(js).toBeLessThan(48_000);
     expect(css).toBeLessThan(14_000);
     expect(home).toBeLessThan(24_000);
+  });
+
+  it('keeps the scripts each page loads under 14 KB, counting the modules they import', () => {
+    const gz = (f: string) => gzipSync(readFileSync(f)).length;
+    const imports = (file: string, seen: Set<string>) => {
+      if (seen.has(file) || !existsSync(file)) return;
+      seen.add(file);
+      const code = readFileSync(file, 'utf8');
+      // static imports, and dynamic ones, which the bundler writes with backticks
+      for (const m of code.matchAll(/(?:from|import)\s*\(?\s*["`](\.\/[^"`]+\.js)["`]/g)) imports(join(file, '..', m[1]!), seen);
+    };
+    const heavy: string[] = [];
+    for (const [file, source] of html) {
+      const seen = new Set<string>();
+      for (const src of [...source.matchAll(/<script[^>]*type="module"[^>]*src="([^"]+)"/g)].map((m) => m[1]!)) imports(join(DIST, src), seen);
+      const total = [...seen].reduce((n, f) => n + gz(f), 0);
+      if (total >= 14_000) heavy.push(`${urlOf(file)}: ${total} bytes`);
+    }
+    expect(heavy).toEqual([]);
   });
 
   it('serves the resume at the address used in applications', () => {

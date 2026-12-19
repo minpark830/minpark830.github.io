@@ -6,17 +6,20 @@ test('choosing a role filters the projects and updates the address', async ({ pa
   await page.goto('/');
   const filter = page.getByRole('group', { name: 'Show projects for' });
   await expect(filter).toBeVisible();
-  await expect(visibleCards(page)).toHaveCount(27);
+  await expect(visibleCards(page)).toHaveCount(6);
 
   await filter.getByRole('radio', { name: /Controls/ }).check();
   await expect(page).toHaveURL(/\?for=controls$/);
-  await expect(visibleCards(page)).toHaveCount(6);
-  await expect(page.locator('#role-note')).toContainText('Showing 6 projects for controls roles.');
-  await expect(page.locator('#more-projects')).toBeHidden();
+  await expect(visibleCards(page)).toHaveCount(10);
+  await expect(page.locator('#role-note')).toContainText('Showing 10 projects for controls roles.');
+  await expect(page.locator('#browse-all')).toBeHidden();
 
   await filter.getByRole('radio', { name: /All roles/ }).check();
+  await expect(page).toHaveURL(/\?for=all$/);
+  await expect(visibleCards(page)).toHaveCount(31);
+  await filter.getByRole('radio', { name: 'Featured' }).check();
   await expect(page).toHaveURL(/\/$/);
-  await expect(visibleCards(page)).toHaveCount(27);
+  await expect(visibleCards(page)).toHaveCount(6);
 });
 
 test('a link with ?for= opens the page already filtered', async ({ page }) => {
@@ -47,6 +50,17 @@ test('the pump project opens a working replay on the portfolio', async ({ page }
   await expect(page.locator('#truth')).toHaveText('Weak leakage');
   await page.getByRole('link', { name: 'Minwoo Park · Projects' }).click();
   await expect(page.locator('#project-pump-leakage')).toBeInViewport();
+});
+
+test('the pump replay paints first and says so if its cycles fail to load', async ({ page }) => {
+  await page.route('**/data/pump-cycles.json', (route) => route.fulfill({ status: 503, body: '' }));
+  await page.goto('/pump-leakage/');
+  // the summary is on the page itself, so the startup plot and test results still show
+  await expect(page.locator('#startup-healthy')).not.toBeEmpty();
+  await expect(page.locator('#scores tr')).toHaveCount(6);
+  await expect(page.locator('#matrix-summary')).toContainText('across 526 cycles');
+  await expect(page.locator('#available')).toHaveText('The test cycles did not load. Reload the page to try again.');
+  await expect(page.locator('#cycle')).toBeDisabled();
 });
 
 test('Model Atlas opens all nine lessons and recalculates the GPT-2 example', async ({ page }) => {
@@ -86,22 +100,78 @@ test('hardware and machine learning links open the relevant evidence', async ({ 
   await expect(page.locator('#project-pcb-design')).toBeHidden();
 });
 
-test('the PCB showcase switches renders with the keyboard and links to the board', async ({ page }) => {
+test('without WebGL, the board falls back to still renders that switch with the keyboard', async ({ page }) => {
+  // Refuse the mesh, as a browser without WebGL would never ask for it.
+  await page.route('**/current-monitor.mesh', (route) => route.abort());
   await page.goto('/');
   const viewer = page.getByRole('group', { name: 'PCB render view' });
-  const assembly = viewer.getByRole('radio', { name: 'Assembly' });
+  const assembled = viewer.getByRole('radio', { name: 'Assembled' });
   const exploded = viewer.getByRole('radio', { name: 'Exploded' });
 
-  await expect(assembly).toBeChecked();
-  await expect(viewer.getByRole('img', { name: /assembly render/ })).toBeVisible();
-  await assembly.focus();
-  await assembly.press('ArrowRight');
+  await expect(assembled).toBeChecked();
+  await expect(viewer.getByRole('img', { name: /Three-dimensional render/ })).toBeVisible();
+  await assembled.focus();
+  await assembled.press('ArrowRight');
   await expect(exploded).toBeChecked();
-  const layers = viewer.getByRole('img', { name: /exploded rendering/i });
+  const layers = viewer.getByRole('img', { name: /Exploded render/ });
   await expect(layers).toBeVisible();
-  await expect(layers).toHaveJSProperty('complete', true);
   await expect.poll(() => layers.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 
-  await viewer.getByRole('link', { name: 'View PCB design' }).click();
+  await viewer.getByRole('link', { name: /view PCB design/i }).click();
   await expect(page).toHaveURL(/\/hardware\/circuit-lab\/#current-monitor$/);
+});
+
+test('with WebGL, the live board replaces the still and names its layers when exploded', async ({ page, isMobile }) => {
+  await page.goto('/');
+  const webgl = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
+  test.skip(!webgl, 'this browser has no WebGL 2');
+  const viewer = page.getByRole('group', { name: 'PCB render view' });
+  // A desktop starts the live board on load; a phone waits until the visitor picks a view.
+  if (!isMobile) await expect(viewer).toHaveAttribute('data-live', '');
+  else await expect(viewer).not.toHaveAttribute('data-live', '');
+
+  await viewer.getByRole('radio', { name: 'Exploded' }).check();
+  await expect(viewer).toHaveAttribute('data-live', '');
+  await expect(viewer.getByRole('img', { name: /drawn live in 3D/ })).toBeVisible();
+  await expect(viewer.getByRole('img', { name: /Exploded render/ })).toBeHidden();
+  await expect(page.locator('.layer[data-layer="2"]')).toHaveAttribute('data-shown', '');
+  await expect(page.locator('.layer[data-layer="2"]')).toHaveText('Top copper and pads');
+  await viewer.getByRole('radio', { name: 'Assembled' }).check();
+  await expect(page.locator('.layer[data-layer="2"]')).not.toHaveAttribute('data-shown', '');
+});
+
+test('a project search works across all roles and survives a reload', async ({ page }) => {
+  await page.goto('/#projects');
+  const search = page.getByRole('searchbox');
+  await search.fill('Transformer NumPy');
+  await expect(visibleCards(page)).toHaveCount(1);
+  await expect(page.locator('#project-scratch-transformer')).toBeVisible();
+  await page.reload();
+  await expect(search).toHaveValue('Transformer NumPy');
+  await expect(visibleCards(page)).toHaveCount(1);
+  await search.fill('no matching skill');
+  await expect(visibleCards(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'clear filters' }).click();
+  await expect(visibleCards(page)).toHaveCount(31);
+  await expect(search).toBeFocused();
+});
+
+test('show all reveals the rest of the collection and bookmarks open hidden projects', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'View all 31 projects' }).click();
+  await expect(visibleCards(page)).toHaveCount(31);
+  await page.goto('/#project-ekf-slam');
+  await expect(page.locator('#project-ekf-slam')).toBeInViewport();
+  await expect(page.getByRole('radio', { name: /All roles/ })).toBeChecked();
+});
+
+test('the home page load setting carries through to the circuit lab', async ({ page }) => {
+  await page.goto('/');
+  const load = page.locator('#load');
+  await expect(page.locator('#volts')).toHaveText('1.25 V');
+  await load.press('End');
+  await expect(page.locator('#volts')).toHaveText('2.50 V');
+  await page.getByRole('link', { name: /view PCB design/i }).click();
+  await expect(page.locator('#monitor-current')).toHaveValue('500');
+  await expect(page.locator('#monitor-output')).toHaveText('2.500 V');
 });

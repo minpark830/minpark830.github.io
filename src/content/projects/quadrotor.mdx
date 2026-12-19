@@ -1,0 +1,103 @@
+---
+title: Quadrotor flight controller
+when: Dec 2026
+order: 131
+placement: card
+roles: [robotics, controls, embedded, software]
+card:
+  - Can a drone recover from a 150° tilt? Change the controller gains in a 3D simulation, then compare altitude loss and motor saturation.
+stack: C++17, TypeScript, SE(3) control
+media:
+  kind: image
+  src: /assets/robotics/quadrotor.webp
+  width: 800
+  height: 450
+  alt: A quadrotor drawn in 3D flying a figure eight, with the reference path dashed and the flown path solid
+  caption: The figure eight in 2 m/s of gusting wind, from the live demo.
+links:
+  - label: Fly the quadrotor
+    href: /projects/quadrotor/
+    primary: true
+writeup:
+  sheet: 6
+  description: Simulate a Crazyflie-sized quadrotor in gusting wind or a 150° upset. Change the controller gains to see how they affect tracking, altitude loss and motor saturation.
+  facts:
+    - label: Vehicle
+      value: 33 g, Crazyflie 2.0 mass and inertia, motor lag and limits
+    - label: Controller
+      value: Geometric control on SE(3), firmware/se3_control.hpp
+    - label: Browser model
+      value: src/lib/robotics/quadrotor.ts, rigid body with RK4 at 1 kHz
+    - label: Checked by
+      value: Vitest, g++, Playwright, axe
+  instrument: quadrotor
+---
+
+import Eq from '../../components/Eq.astro';
+
+Pick **Recover from a 150° upset**, then drag the attitude bandwidth down to 2&#8239;Hz: the drone is still upside down when it reaches the floor. At 4&#8239;Hz it is level again 0.28&#8239;s after the upset and loses about half a meter of height.
+
+## The problem
+
+A quadrotor has four inputs and six degrees of freedom. It can only push along its own body axis, so to move sideways it has to tilt first, and to tilt it has to spin its motors unevenly. The controller has to decide, 500 times a second, which way the body should point so that its thrust pushes it toward the path, and which motor thrusts will turn it there. It also has to keep doing something sensible when the answer needs more thrust than a motor has.
+
+## The vehicle
+
+The model is sized like a Crazyflie 2.0, the drone from my senior project. Mass and inertia are Förster's measurements: 33&#8239;g and 1.40, 1.44, and 2.17 × 10<sup>−5</sup>&#8239;kg·m². The motors sit 46&#8239;mm from the center. Each can push at most 0.148&#8239;N, from Förster's thrust fit at full throttle, so hovering takes 55% of full thrust and the thrust-to-weight ratio is 1.8. Each motor follows its command with a 20&#8239;ms lag. That lag is my assumption for motors this size, not a measurement. Rotor drag pushes back with 0.009&#8239;N for every meter per second the drone moves relative to the air, which is how wind reaches it.
+
+The body is a rigid body with a quaternion attitude, integrated with fourth-order Runge–Kutta at 1&#8239;kHz. The controller runs at 500&#8239;Hz and holds its output between steps, the way firmware would.
+
+## The controller
+
+The controller is Lee, Leok, and McClamroch's geometric tracking controller. From the position error <var>e</var><sub>x</sub> and velocity error <var>e</var><sub>v</sub> it builds the force the drone should produce:
+
+<Eq n={1}><var>F</var> = −<var>k</var><sub>x</sub><var>e</var><sub>x</sub> − <var>k</var><sub>v</sub><var>e</var><sub>v</sub> − <var>k</var><sub>i</sub>∫<var>e</var><sub>x</sub> + <var>m</var>(<var>g</var><var>e</var><sub>3</sub> + <var>a</var><sub>ref</sub>)</Eq>
+
+The body's thrust axis should point along <var>F</var>, which fixes the desired attitude <var>R</var><sub>d</sub> up to heading, and the reference supplies the heading. The attitude error is measured on the rotation group itself rather than in Euler angles, so there are no singularities at large tilts:
+
+<Eq n={2}><var>e</var><sub>R</sub> = (<var>R</var><sub>d</sub><sup>T</sup><var>R</var> − <var>R</var><sup>T</sup><var>R</var><sub>d</sub>)<sup>∨</sup> / (2√(1 + tr <var>R</var><sub>d</sub><sup>T</sup><var>R</var>))</Eq>
+
+The square root comes from Lee's 2012 follow-up on large-angle maneuvers. Without it the error is sin <var>θ</var>, which fades back toward zero as the tilt approaches 180°, so an upside-down drone barely corrects. With it the error is sin(<var>θ</var>/2), which keeps growing all the way over. A unit test checks that the moment grows from 10° to 170°. The moment is then <span class="m"><var>M</var> = −<var>k</var><sub>R</sub><var>e</var><sub>R</sub> − <var>k</var><sub>Ω</sub><var>Ω</var> + <var>Ω</var> × <var>JΩ</var></span>, where the last term cancels the body's own gyroscopic coupling.
+
+The sliders set each loop as a natural frequency with damping ratio 0.8: <span class="m"><var>k</var><sub>x</sub> = <var>mω</var><sub>pos</sub><sup>2</sup></span> and <span class="m"><var>k</var><sub>R</sub> = <var>Jω</var><sub>att</sub><sup>2</sup></span>. The controller never asks for more than 35° of tilt, so a far-away waypoint gives a steady lean instead of a dive.
+
+## When the motors run out
+
+Thrust and three moments map to four motor thrusts through a fixed matrix. When a motor would need less than zero or more than 0.148&#8239;N, something has to give. The mixer gives up yaw first, then shifts the collective thrust, and only then scales roll and pitch down, because a drone that holds its tilt can recover its height and heading later. A unit test asks the mixer for 500 random impossible combinations and checks that every motor stays in range and the delivered roll and pitch moment points within 1° of the request. In the upset, the motors spend 9% of control steps at a limit, almost all of it in the first quarter second.
+
+## The requirements
+
+| Flight | Path error, RMS | Height lost | Motors at a limit |
+| --- | --- | --- | --- |
+| Figure eight, 2 m/s wind | 0.9 cm (limit 3 cm) | 0.6 cm (limit 10 cm) | 0% (limit 10%) |
+| Step to a waypoint | 0.9 cm (limit 3 cm) | 0 cm (limit 10 cm) | 0% (limit 10%) |
+| 150° upset | 3.5 cm (limit 5 cm) | 52 cm (limit 60 cm) | 9% (limit 30%) |
+
+Path error is scored once the drone has had time to get going: after 2&#8239;s on the figure eight, 4&#8239;s after the step, and 3.5&#8239;s into the upset. Each slider has a way to fail, and the hint under the display names the fix:
+
+- **Integral action off in wind.** The steady part of a 2&#8239;m/s wind pushes with about 11&#8239;mN, and the position spring answers with a 2.3&#8239;cm lean downwind. The figure eight's error grows to 2.5&#8239;cm at 2&#8239;m/s and 5.0&#8239;cm at 4&#8239;m/s. With integral action it stays at 1.6&#8239;cm even at 4&#8239;m/s.
+- **Position bandwidth too low.** At 0.2&#8239;Hz the drone lags the figure eight by 13&#8239;cm.
+- **Position loop too close to the attitude loop.** At 1.5&#8239;Hz against 4&#8239;Hz, the outer loop asks for tilts faster than the inner loop can deliver them, and the error rises to 11&#8239;cm.
+- **Attitude bandwidth too high.** At 15&#8239;Hz the 20&#8239;ms motor lag catches up with the attitude loop: the step overshoots its tilt limit and the motors sit at a limit 12% of the time.
+- **Attitude bandwidth too low.** At 2&#8239;Hz the drone does not right itself before it reaches the floor.
+
+## The C++
+
+The panel shows `firmware/se3_control.hpp`: construct a controller once, then call `update()` at the control rate with the estimated state and the reference. It works in `float`, allocates nothing, and throws nothing. The tests compile it with `-Wall`, `-Wextra`, `-Wpedantic`, `-Wconversion`, `-Wdouble-promotion`, and `-Werror` and run 400 random cases through both it and the browser model. Half are small disturbances around a hover, and half are large ones, upside-down included, that force the mixer to give way. The motor thrusts agree to within 2 micronewtons and the moments to within 0.01%. The difference is float rounding.
+
+## How it is tested
+
+- **The mixer.** It reproduces the requested thrust and moments exactly when no motor saturates, and keeps the roll and pitch direction when the request is impossible.
+- **The controller.** It holds a hover with exactly a quarter of the weight on each motor, answers a tilt with a moment of exactly <span class="m"><var>k</var><sub>R</sub> sin(<var>θ</var>/2)</span>, and never asks for more than 35° of tilt.
+- **The flights.** All three flights pass their requirements with the default gains. The slow attitude loop crashes on the upset, and the hint says why. Integral action is what keeps the figure eight in its limit at 4&#8239;m/s of wind. The quaternion stays unit length through the whole upset.
+- **The page.** Playwright changes the flight and the sliders and checks the readouts and the C++ gains block. axe checks accessibility.
+
+## Limits of the model
+
+The controller sees the true state. A real one sees an estimate from an IMU and an external position fix, with noise and delay, and its gains would come down to suit them. The motors are first-order lags with fixed limits. Real thrust also changes with battery voltage and depends nonlinearly on the motor command. Wind enters through linear rotor drag. Ground effect, blade flapping, and the airflow between rotors are left out. The desired angular velocity is taken as zero, which slow references allow and aggressive ones do not. I wrote this simulation for this portfolio from published papers and parameters. It is not flight data, and none of it comes from the swarm project's code.
+
+## References
+
+- T. Lee, M. Leok, and N. H. McClamroch, "Geometric tracking control of a quadrotor UAV on SE(3)," *49th IEEE Conference on Decision and Control*, 2010.
+- T. Lee, "Exponential stability of an attitude tracking control system on SO(3) for large-angle rotational maneuvers," *Systems & Control Letters*, vol. 61, no. 1, pp. 231–237, 2012.
+- J. Förster, *System Identification of the Crazyflie 2.0 Nano Quadrocopter*, bachelor's thesis, ETH Zürich, 2015.

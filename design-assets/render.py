@@ -152,7 +152,7 @@ def circuit(name, exploded=False):
                 width=.88 if "2512" in pkg else .43
                 package(ref+" end cap",pin,(width,dims[1]*.93,dims[2]*.65),nickel,angle,.022)
     if name == "current-monitor":
-        scene=studio((7,-11,12.0),(0,0,.9 if exploded else .3),12.4 if exploded else 11.4,(1040,830),True)
+        scene=studio((7,-11,12.0),(0,0,.3),11.4,(1040,830),True)
     elif name in BOARD_MASK:
         ortho = (13.4 if exploded else 12.2) if name == "adc-input-filter" else (14.7 if exploded else 13.5)
         scene=studio((7,-11,12),(0,0,.9 if exploded else .3),ortho,(1040,830),True)
@@ -209,8 +209,8 @@ def warehouse():
 bpy.ops.wm.read_factory_settings(use_empty=True)
 if MODE=="warehouse":
     scene=warehouse()
-elif MODE in ("assembly", "exploded", "rs485"):
-    scene=circuit("rs485-interface" if MODE=="rs485" else "current-monitor", exploded=MODE=="exploded")
+elif MODE in ("assembly", "rs485"):
+    scene=circuit("rs485-interface" if MODE=="rs485" else "current-monitor")
 else:
     board = MODE.removesuffix("-exploded")
     scene=circuit(board, exploded=(MODE != board))

@@ -1,7 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
-import Section from '../components/Section.astro';
+import { DEFAULT_GAINS, simulate } from '../lib/servo';
+const { y } = simulate(DEFAULT_GAINS);
+const response = Array.from({ length: 101 }, (_, i) => `${16 + Math.round(2.88 * i)},${Math.round(137 - 93 * (y[i * 20] ?? 0))}`).join(' ');
+const demos = [['arm-ik','Move a robot arm'], ['balance-lqr','Balance a robot'], ['ekf-slam','Map a room']] as const;
 import Experience from '../components/Experience.astro';
 import Projects from '../components/Projects.astro';
 import Skills from '../components/Skills.astro';
@@ -22,7 +25,7 @@ const person = {
     { '@type': 'CollegeOrUniversity', name: 'University of Pennsylvania' },
     { '@type': 'CollegeOrUniversity', name: 'California Polytechnic State University, San Luis Obispo' },
   ],
-  knowsAbout: ['Embedded software', 'C++', 'Control systems', 'Servo control', 'Trajectory planning', 'Kalman filtering', 'Robotics', 'PCB design', 'FPGA design', 'ASIC verification', 'Machine learning', 'Software testing'],
+  knowsAbout: ['Robotics', 'Embedded software', 'C++', 'Control systems', 'Servo control', 'Trajectory planning', 'Kalman filtering', 'PCB design', 'FPGA design', 'ASIC verification', 'Machine learning', 'Software testing'],
 };
 ---
 
@@ -38,12 +41,36 @@ const person = {
 >
   <Hero />
   <Projects />
+  <section class="wrap" id="bench" aria-labelledby="sim-title">
+    <h2 id="sim-title">Interactive simulations</h2>
+    <div class="demos">
+      <a href="/projects/servo/#bench">
+        <svg viewBox="0 0 320 180" aria-hidden="true" fill="none" stroke-width="2">
+          <path d="M16 137H30V44H174V137H304" stroke="var(--scr-magenta)" stroke-dasharray="6 4"/>
+          <polyline points={response} stroke="var(--scr-green)"/>
+        </svg>
+        Tune a servo ↗
+      </a>
+      {demos.map(([id,label]) => (
+        <a href={`/projects/${id}/`}>
+          <img src={`/assets/robotics/${id}.webp`} width="800" height="450" alt="" loading="lazy" />
+          {label} ↗
+        </a>
+      ))}
+    </div>
+  </section>
   <Experience />
   <Skills />
-  <Section id="bench" title="Live servo demo">
-    <p class="sec-lede">Tune a PID controller and see how gains affect overshoot, settling time, and error under load.</p>
-    <p><a class="btn btn-secondary" href="/projects/servo/#bench">Open the simulator</a></p>
-  </Section>
   <Education />
   <Contact />
 </Base>
+
+<style>
+  #bench { margin-top:64px; }
+  h2 { font-size:clamp(24px,3vw,34px); letter-spacing:-.035em; line-height:1.2; }
+  .demos { display:grid; grid-template-columns:repeat(4,1fr); gap:20px; }
+  .demos a { color:var(--fg); text-decoration:none; font-size:15px; font-weight:600; }
+  .demos a:hover { text-decoration:underline; }
+  .demos :is(svg,img) { display:block; width:100%; height:auto; background:var(--scr-bg); border-radius:10px; margin-bottom:10px; }
+  @media(max-width:700px) { .demos { grid-template-columns:1fr 1fr; gap:16px; } }
+</style>

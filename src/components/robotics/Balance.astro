@@ -1,0 +1,114 @@
+---
+// The live balancing robot: push it and watch LQR, or a hand-tuned PID,
+// bring it back. The LQR design source is firmware/lqr.hpp, the file the
+// unit tests compile and compare with the browser model.
+import { Code } from 'astro:components';
+import source from '../../../firmware/lqr.hpp?raw';
+import ReqCell from './ReqCell.astro';
+import { BOT, DEFAULT_PUSH, DEFAULT_WEIGHTS, PUSH_RANGE, REQUIREMENTS, WEIGHT_RANGE, advise, lqrGains, pushTest } from '../../lib/robotics/balance';
+import '../../styles/instrument.css';
+import '../../styles/robotics.css';
+
+interface Props {
+  label: string;
+  captionId: string;
+}
+const { label, captionId } = Astro.props;
+const run = pushTest('lqr', DEFAULT_WEIGHTS, DEFAULT_PUSH);
+const K = lqrGains(DEFAULT_WEIGHTS);
+const nb = ' ';
+const degs = (r: number) => `${((r * 180) / Math.PI).toFixed(1)}°`;
+const cm = (m: number) => `${(m * 100).toFixed(1)}${nb}cm`;
+const pow = (x: number) => (10 ** x >= 100 ? (10 ** x).toFixed(0) : (10 ** x).toPrecision(2));
+const weights = [
+  ['bl-qx', 'q', 'x', 'position', DEFAULT_WEIGHTS.logQx],
+  ['bl-qt', 'q', 'θ', 'tilt', DEFAULT_WEIGHTS.logQth],
+  ['bl-r', 'R', '', 'torque', DEFAULT_WEIGHTS.logR],
+] as const;
+---
+
+<figure class="robot instrument" id="balance" aria-labelledby={captionId}>
+  <div class="inst-grid">
+    <div class="scope">
+      <div class="annun">
+        <ReqCell id="bl-tilt" label="Peak tilt" value={degs(run.peakTilt)} limit={`limit ${degs(REQUIREMENTS.tilt)}`} pass={run.peakTilt < REQUIREMENTS.tilt} />
+        <ReqCell id="bl-travel" label="Farthest from start" value={cm(run.travel)} limit={`limit ${cm(REQUIREMENTS.travel)}`} pass={run.travel < REQUIREMENTS.travel} />
+        <ReqCell id="bl-settle" label="Settling time" value={`${run.settle.toFixed(2)}${nb}s`} limit={`to 1${nb}cm and 1°, limit ${REQUIREMENTS.settle.toFixed(1)}${nb}s`} pass={run.settle < REQUIREMENTS.settle} />
+      </div>
+      <div class="view">
+        <canvas class="gl" aria-hidden="true"></canvas>
+        <canvas id="bl-view" class="overlay" role="img" aria-label="A two-wheeled robot seen from the side, pushed and recovering. The readouts above give the results."></canvas>
+      </div>
+      <div class="plot strip">
+        <svg id="bl-strip" viewBox="0 0 640 196" role="img" aria-label="Tilt, position, and motor torque over the push test."></svg>
+      </div>
+      <div class="scope-foot">
+        <div class="legend" aria-hidden="true">
+          <span class="lg lg-pos">Robot</span>
+          <span class="lg lg-cmd">Motor torque</span>
+          <span class="lg lg-warn">Push</span>
+        </div>
+        <p class="advice ok" id="bl-advice">{advise(run, 'lqr', DEFAULT_WEIGHTS)}</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="field">
+        <label for="bl-mode">Controller</label>
+        <select id="bl-mode">
+          <option value="lqr" selected>LQR</option>
+          <option value="pid">Hand-tuned cascaded PID</option>
+        </select>
+      </div>
+      <fieldset class="gains" id="bl-weights">
+        <legend>LQR weights and the push</legend>
+        {weights.map(([id, sym, sub, name, v]) => (
+          <div class="gain-row">
+            <label for={id}><span class="sym"><i>{sym}</i>{sub && <sub>{sub}</sub>}</span><span class="gname">{name}</span></label>
+            <input type="range" id={id} min={WEIGHT_RANGE.min} max={WEIGHT_RANGE.max} step={WEIGHT_RANGE.step} value={v} aria-valuetext={`10 to the ${v}`} />
+            <output id={`${id}-out`} for={id}>{pow(v)}</output>
+          </div>
+        ))}
+        <div class="gain-row">
+          <label for="bl-push"><span class="sym">Push</span><span class="gname">N·s</span></label>
+          <input type="range" id="bl-push" min={PUSH_RANGE.min} max={PUSH_RANGE.max} step={PUSH_RANGE.step} value={DEFAULT_PUSH} />
+          <output id="bl-push-out" for="bl-push">{DEFAULT_PUSH.toFixed(2)}</output>
+        </div>
+      </fieldset>
+      <div class="opts">
+        <span class="gname">Motors limited to {BOT.tauMax}&#8239;N·m</span>
+        <div class="buttons">
+          <button type="button" class="btn-text" id="bl-replay">Push again</button>
+          <button type="button" class="btn-text" id="bl-reset">Reset</button>
+        </div>
+      </div>
+
+      <div class="code code-live">
+        <div class="code-head"><span class="file">gains.hpp</span><span>follows the weights</span></div>
+        <pre tabindex="0"><code><span class="c" id="bl-c-note">// u = -K x, from lqr::design() at 200 Hz</span>
+<span class="k">constexpr double</span> kK[4] = {"{"}
+  <span class="n" id="bl-c-k">{K.map((k) => k.toFixed(4)).join(', ')}</span>
+{"}"}; <span class="c">// x, x', tilt, tilt'</span></code></pre>
+      </div>
+
+      <details class="source">
+        <summary><span class="when-closed">Show the LQR source</span><span class="when-open">Hide the LQR source</span></summary>
+        <div class="code">
+          <div class="code-head"><span class="file">lqr.hpp</span><span>C++17, compiled in CI</span></div>
+          <Code code={source.trimEnd()} lang="cpp" theme="css-variables" />
+        </div>
+      </details>
+    </div>
+  </div>
+  <p class="sr-only" id="bl-status" aria-live="polite"></p>
+  <figcaption id={captionId}>
+    <b>{label}.</b> A 1.1&#8239;kg two-wheeled robot is pushed at its center of mass half a second in, and the
+    controller brings it back to where it started. Change the weights and LQR redesigns its gains in your browser;
+    switch to the hand-tuned PID to compare.
+  </figcaption>
+</figure>
+
+<script>
+  import { mountBalance } from '../../scripts/robotics/balance';
+  mountBalance();
+</script>

@@ -6,7 +6,9 @@
         "http://localhost/",
         "http://localhost/projects/swarm/",
         "http://localhost/projects/servo/",
-        "http://localhost/projects/motion/"
+        "http://localhost/projects/motion/",
+        "http://localhost/projects/quadrotor/",
+        "http://localhost/projects/ekf-slam/"
       ],
       "numberOfRuns": 1,
       "settings": {

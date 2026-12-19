@@ -1,0 +1,92 @@
+---
+title: Robot arm inverse kinematics and pick-and-place
+when: Dec 2026
+order: 132
+placement: card
+roles: [robotics, controls, software]
+card:
+  - Move a block and its destination on a virtual table. A four-joint arm solves inverse kinematics 100 times a second while respecting joint limits.
+stack: C++17, TypeScript, damped least squares, minimum-jerk trajectories, Vitest
+media:
+  kind: image
+  src: /assets/robotics/arm-ik.webp
+  width: 800
+  height: 450
+  alt: A four-joint arm drawn in 3D lowering a block onto a table, with the gripper's path traced
+  caption: The arm carrying the block to its drop point, from the live demo.
+links:
+  - label: Run the arm
+    href: /projects/arm-ik/
+    primary: true
+writeup:
+  sheet: 7
+  description: Move the pickup and drop points for a simulated four-joint arm. Compare its inverse kinematics solver with a closed-form solution and a C++ implementation.
+  facts:
+    - label: Arm
+      value: Four joints, 77, 130, 124, and 126 mm links
+    - label: Solver
+      value: Damped least squares, firmware/arm_ik.hpp
+    - label: Browser model
+      value: src/lib/robotics/arm.ts, solved 100 times a second
+    - label: Checked by
+      value: Vitest, g++, Playwright, axe
+  instrument: arm
+---
+
+import Eq from '../../components/Eq.astro';
+
+Turn off **Straight-line moves**: each move still starts and ends in the same place, but the joints now travel in straight lines instead of the gripper, and on the way down to the block the gripper drifts 3.2&#8239;mm sideways. With 25&#8239;mm blocks packed close together, that is the difference between picking one up and knocking over its neighbor.
+
+## The arm
+
+The arm has the link lengths of a ROBOTIS OpenManipulator-X, which I used in my vision-controlled robot arm project: 77&#8239;mm from the table to the shoulder, then 130, 124, and 126&#8239;mm to the gripper tip. The real upper arm has a bend in it; like many models of this arm, this one treats it as a straight 130&#8239;mm link. The base turns, and the shoulder, elbow, and wrist all pitch in the same vertical plane. Four joints control four things: where the gripper tip is, and how steeply the gripper points. The joint limits are ones I chose for this demo, and they keep the elbow above the forearm.
+
+## Solving for the joints
+
+Forward kinematics, from joint angles to the gripper, is a few lines of trigonometry. The inverse, from where the gripper should be to the joint angles, is what the arm needs. This arm happens to have a closed-form inverse, but most arms do not, so the demo solves it the general way and uses the closed form to check the answer. Starting from the current joint angles <var>q</var>, it repeats
+
+<Eq n={1}>Δ<var>q</var> = <var>J</var><sup>T</sup>(<var>J</var><var>J</var><sup>T</sup> + <var>λ</var><sup>2</sup><var>I</var>)<sup>−1</sup><var>e</var></Eq>
+
+where <var>e</var> is the remaining error in position and tool pitch, and <var>J</var> is the Jacobian, which says how the gripper moves when each joint moves. Pitch errors count as 0.1&#8239;m per radian, so a degree of pitch weighs about as much as 2&#8239;mm of position.
+
+With <var>λ</var> = 0 this is the plain Newton step, and it goes wild near a singular pose such as a straight elbow, where <var>J</var> loses rank and the step asks for enormous joint motion. The damping <var>λ</var> limits that, at the cost of converging more slowly. Following Nakamura and Hanafusa, the damping is zero until the manipulability <span class="m">√det(<var>J</var><var>J</var><sup>T</sup>)</span> drops below a threshold, and then it rises smoothly, so it never slows the solver anywhere it isn't needed.
+
+Three more details make it dependable:
+
+- **Start the base at the target's direction.** For this arm the base angle is set by where the target is around it. Started from the home pose, damped least squares would sooner reach backward over its own shoulder than turn the base around, and stall in that pose.
+- **Take joints at their limits out of the step.** A joint pressed against its limit is removed from the solve for that step, so the other joints do the work instead of the step being cut off and wasted.
+- **Cap each step at 0.25&#8239;rad per joint**, so a target out of reach does not throw the arm into a far corner of its range.
+
+Over 1,000 reachable targets in front of and beside the arm, with the gripper anywhere from level to 30° past straight down, 998 converge to within a micrometer, usually in 7 iterations and 28 at the 95th percentile. The other two lie at an almost straight elbow, where the damping slows convergence, and they finish within 0.1&#8239;mm. Wherever it converges, the solver lands within 10<sup>−4</sup>&#8239;rad of the closed-form solution.
+
+## The task
+
+The block starts at one ring and goes to the other. The arm moves above the block, lowers straight down, closes the gripper, lifts, carries the block over, lowers, lets go, lifts clear, and goes home. Each move runs on a minimum-jerk schedule, which starts and stops with zero velocity and acceleration, and the solver runs every 10&#8239;ms, warm-started from the step before.
+
+| Requirement | Limit | Default task | Joint-space moves | 0.5 s moves |
+| --- | --- | --- | --- | --- |
+| Sideways drift while lowering or lifting, mm | 1.00 | 0.00 | 3.24 | 0.00 |
+| Fastest joint, rad/s | 3.00 | 2.55 | 2.14 | 6.11 |
+
+The default task, with 1.2&#8239;s per move, passes both and takes 9.2&#8239;s from home to home. Shorter moves are faster but make the joints spin faster: at 1.0&#8239;s per move the fastest joint already reaches 3.06&#8239;rad/s. Click a point more than about 22&#8239;cm from the base and the gripper cannot reach straight down above it; the solver gets as close as it can within the joint limits, and the readout says which move is out of reach.
+
+## The C++
+
+The panel shows `firmware/arm_ik.hpp`: call `arm::solve()` with a target and a starting guess. It runs in `float`, allocates nothing, and throws nothing. The tests compile it with `-Wall`, `-Wextra`, `-Wpedantic`, `-Wconversion`, `-Wdouble-promotion`, and `-Werror`, solve 300 targets with it and with the browser model, and require the joint angles to agree within 2 × 10<sup>−4</sup>&#8239;rad and the C++ tip to land within 10 micrometers.
+
+## How it is tested
+
+- **The kinematics.** The Jacobian matches finite differences, the closed form round-trips through forward kinematics, and manipulability collapses as the elbow straightens.
+- **The solver.** It reaches at least 99% of 1,000 workspace targets to a micrometer and all of them to 0.1&#8239;mm, agrees with the closed form, turns the base for a target behind it, and never leaves the joint limits for a target out of reach while still ending closer than it started.
+- **The task.** The default task passes, the block ends where it was asked, joint-space moves drift sideways, rushed moves break the speed limit, and a point out of reach is reported.
+- **The page.** Playwright clicks the table and changes the move time and checks the readouts and the `task.hpp` block. axe checks accessibility.
+
+## Limits of the model
+
+This is kinematics only. The joints follow the solver exactly, with no motor dynamics, gravity sag, backlash, or servo tracking error, and the speed limit is a number I set rather than one measured on the servos. Nothing checks the links themselves for collisions with the table or the blocks, which the straight vertical moves avoid only for the blocks being moved. The gripper always picks straight down. I wrote this simulation for this portfolio. It is not the code from the vision-controlled arm project and not data from that arm.
+
+## References
+
+- Y. Nakamura and H. Hanafusa, "Inverse kinematic solutions with singularity robustness for robot manipulator control," *Journal of Dynamic Systems, Measurement, and Control*, vol. 108, no. 3, pp. 163–171, 1986.
+- S. R. Buss, "Introduction to inverse kinematics with Jacobian transpose, pseudoinverse and damped least squares methods," University of California, San Diego, 2004.
+- ROBOTIS, OpenManipulator-X e-Manual, specification and kinematics.

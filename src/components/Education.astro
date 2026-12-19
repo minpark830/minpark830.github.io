@@ -15,7 +15,7 @@ import { coursework, facts, schools } from '../data/profile';
     </article>
   ))}
 
-  <h3 class="sub">Relevant coursework</h3>
+  <details><summary>Relevant coursework</summary>
   <div class="course-grid">
     {coursework.map((c) => (
       <div>
@@ -25,6 +25,7 @@ import { coursework, facts, schools } from '../data/profile';
     ))}
   </div>
 
+  </details>
   <dl class="facts">
     {facts.map((f) => (
       <div>
@@ -36,6 +37,7 @@ import { coursework, facts, schools } from '../data/profile';
 </Section>
 
 <style>
+  summary { cursor:pointer; font-weight:600; padding-block:12px; }
   .course-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 36px; margin-top: 14px; max-width: var(--measure); }
   h4 { margin: 0; font-size: var(--fs-ui); }
   .course-grid p { margin: 2px 0 0; font-size: var(--fs-ui); color: var(--fg-2); }

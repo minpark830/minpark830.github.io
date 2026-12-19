@@ -5,11 +5,11 @@ import { site } from '../data/site';
 
 <Section id="contact" title="Contact">
   <p class="lede">
-    I’m open to full-time electrical, hardware, embedded, software, machine learning, and controls roles. I’m a U.S. citizen and open to relocation.
+    I’m looking for full-time engineering roles in robotics, embedded systems, electronics, and applied machine learning. I’m a U.S. citizen and open to relocation.
   </p>
   <div class="email-row">
     <a class="email" id="email" href={`mailto:${site.email}`}>{site.email}</a>
-    <button type="button" class="btn-text no-print" id="copy-email" data-copy={site.email}>Copy address</button>
+    <button type="button" class="btn-text no-print" aria-live="polite" id="copy-email" data-copy={site.email}>Copy address</button>
   </div>
   <ul class="links">
     <li><a href={site.resume} target="_blank" rel="noopener">Resume (PDF)</a></li>
@@ -22,7 +22,7 @@ import { site } from '../data/site';
   .lede { max-width: 56ch; margin: 0; font-size: var(--fs-lede); }
   .email-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 22px; }
   .email {
-    font-size: clamp(21px, 3.3vw, 36px); font-weight: 700; letter-spacing: -0.02em;
+    font-size: clamp(20px, 3.4vw, 40px); font-weight: 640; font-stretch: var(--wide); letter-spacing: -0.03em;
     color: var(--fg); text-decoration: none; overflow-wrap: anywhere;
   }
   .email:hover { text-decoration: underline; text-decoration-color: var(--sel); }

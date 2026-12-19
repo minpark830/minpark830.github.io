@@ -1,0 +1,100 @@
+---
+// The live arm: a pick-and-place task solved with damped least squares,
+// shown in 3D. The solver source is firmware/arm_ik.hpp, the file the unit
+// tests compile and compare with the browser model.
+import { Code } from 'astro:components';
+import source from '../../../firmware/arm_ik.hpp?raw';
+import ReqCell from './ReqCell.astro';
+import { DEFAULT_TASK, MAX_JOINT_SPEED, MOVE_TIME, REQUIREMENTS, advise, runTask } from '../../lib/robotics/arm';
+import '../../styles/instrument.css';
+import '../../styles/robotics.css';
+
+interface Props {
+  label: string;
+  captionId: string;
+}
+const { label, captionId } = Astro.props;
+const run = runTask(DEFAULT_TASK);
+const nb = ' ';
+const mm = (m: number) => `${(m * 1000).toFixed(2)}${nb}mm`;
+const mmPoint = ([x, y]: [number, number]) => `${Math.round(x * 1000)}, ${Math.round(y * 1000)}`;
+---
+
+<figure class="robot instrument" id="arm" aria-labelledby={captionId}>
+  <div class="inst-grid">
+    <div class="scope">
+      <div class="annun">
+        <ReqCell id="arm-dev" label="Drift on the way down" value={mm(run.deviation)} limit={`sideways near the blocks, limit ${mm(REQUIREMENTS.deviation)}`} pass={run.deviation < REQUIREMENTS.deviation} />
+        <ReqCell id="arm-speed" label="Fastest joint" value={`${run.peakSpeed.toFixed(2)}${nb}rad/s`} limit={`limit ${MAX_JOINT_SPEED.toFixed(2)}${nb}rad/s`} pass={run.peakSpeed < REQUIREMENTS.peakSpeed} />
+        <ReqCell id="arm-time" label="Cycle time" value={`${run.cycleTime.toFixed(1)}${nb}s`} limit="home to home" pass={null} />
+      </div>
+      <div class="view">
+        <canvas class="gl" aria-hidden="true"></canvas>
+        <canvas id="arm-view" class="overlay" role="img" tabindex="0" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight" aria-label="A four-joint arm moving a block from one point on a table to another, in 3D. The readouts above give the results. Arrow keys move the point chosen under Task by 1 cm; hold Shift for 2 mm."></canvas>
+        <span class="hint3d" aria-hidden="true">Drag to turn, click the table or use the arrow keys to move a point</span>
+      </div>
+      <div class="plot strip">
+        <svg id="arm-strip" viewBox="0 0 640 130" role="img" aria-label="The four joint speeds over the task, against the speed limit."></svg>
+      </div>
+      <div class="scope-foot">
+        <div class="legend" aria-hidden="true">
+          <span class="lg lg-ref">Straight line down</span>
+          <span class="lg lg-pos">Gripper path</span>
+          <span class="lg lg-cmd">Joint speeds</span>
+        </div>
+        <p class="advice ok" id="arm-advice">{advise(run, DEFAULT_TASK)}</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <fieldset class="gains">
+        <legend>Task</legend>
+        <div class="field" role="radiogroup" aria-label="A click on the table moves">
+          <span class="gname">A click on the table moves</span>
+          <div class="buttons">
+            <label class="check"><input type="radio" name="arm-click" value="pick" checked /> the block</label>
+            <label class="check"><input type="radio" name="arm-click" value="place" /> the drop point</label>
+          </div>
+        </div>
+        <div class="gain-row">
+          <label for="arm-time-in"><span class="sym"><i>T</i></span><span class="gname">s per move</span></label>
+          <input type="range" id="arm-time-in" min={MOVE_TIME.min} max={MOVE_TIME.max} step={MOVE_TIME.step} value={DEFAULT_TASK.moveTime} />
+          <output id="arm-time-out" for="arm-time-in">{DEFAULT_TASK.moveTime.toFixed(1)}</output>
+        </div>
+      </fieldset>
+      <div class="opts">
+        <label class="check"><input type="checkbox" id="arm-cart" checked={DEFAULT_TASK.cartesian} /> Straight-line moves</label>
+        <div class="buttons">
+          <button type="button" class="btn-text" id="arm-replay">Replay</button>
+          <button type="button" class="btn-text" id="arm-reset">Reset</button>
+        </div>
+      </div>
+
+      <div class="code code-live">
+        <div class="code-head"><span class="file">task.hpp</span><span>follows the table</span></div>
+        <pre tabindex="0"><code><span class="k">constexpr float</span> kPick[2]  = {"{"}<span class="n" id="arm-c-pick">{mmPoint(DEFAULT_TASK.pick)}</span>{"}"}; <span class="c">// mm</span>
+<span class="k">constexpr float</span> kPlace[2] = {"{"}<span class="n" id="arm-c-place">{mmPoint(DEFAULT_TASK.place)}</span>{"}"}; <span class="c">// mm</span>
+<span class="k">constexpr float</span> kMoveTime = <span class="n" id="arm-c-time">{DEFAULT_TASK.moveTime.toFixed(1)}f</span>; <span class="c">// s</span></code></pre>
+      </div>
+
+      <details class="source">
+        <summary><span class="when-closed">Show the solver source</span><span class="when-open">Hide the solver source</span></summary>
+        <div class="code">
+          <div class="code-head"><span class="file">arm_ik.hpp</span><span>C++17, compiled in CI</span></div>
+          <Code code={source.trimEnd()} lang="cpp" theme="css-variables" />
+        </div>
+      </details>
+    </div>
+  </div>
+  <p class="sr-only" id="arm-status" aria-live="polite"></p>
+  <figcaption id={captionId}>
+    <b>{label}.</b> A four-joint arm with an OpenManipulator-X's link lengths moves a 25&#8239;mm block, solving
+    its inverse kinematics 100 times a second in your browser. Click the table to move the block or the drop
+    point, and change how long each move takes.
+  </figcaption>
+</figure>
+
+<script>
+  import { mountArm } from '../../scripts/robotics/arm';
+  mountArm();
+</script>

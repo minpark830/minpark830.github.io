@@ -12,14 +12,14 @@ import { earlierRoles, jobs } from '../data/experience';
       </div>
       <p class="role-line">{job.role}, {job.place}</p>
       <ul>{job.bullets.map((b) => <li>{b}</li>)}</ul>
-      {job.techniques && <p class="focus"><b>Techniques:</b> {job.techniques}</p>}
+      {job.techniques && <p class="focus"><b>Techniques</b> · {job.techniques}</p>}
       {job.writeup && (
         <p class="focus"><a href={job.writeup.href} data-astro-prefetch>{job.writeup.label}</a></p>
       )}
     </article>
   ))}
 
-  <h3 class="sub">Teaching and earlier roles</h3>
+  <details><summary>Teaching and earlier roles</summary>
   <ul class="rows">
     {earlierRoles.map((r) => (
       <li>
@@ -29,8 +29,10 @@ import { earlierRoles, jobs } from '../data/experience';
       </li>
     ))}
   </ul>
+  </details>
 </Section>
 
 <style>
+  summary { cursor:pointer; font-weight:600; padding-block:12px; }
   .entry:target h3 { text-decoration: underline; text-decoration-color: var(--sel); text-decoration-thickness: 2px; text-underline-offset: 6px; }
 </style>

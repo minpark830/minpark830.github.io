@@ -4,7 +4,7 @@ export interface Checkpoint {
   tensors: Record<string, { offset: number; scale: number; shape: number[] }>;
 }
 export type Weights = Record<string, Float32Array>;
-export interface TransformerShape {
+interface TransformerShape {
   width: number;
   heads: number;
   inner: number;

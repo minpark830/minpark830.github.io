@@ -5,6 +5,10 @@ import type { MarkdownHeading } from 'astro';
 import Base from './Base.astro';
 import Planner from '../components/Planner.astro';
 import Bench from '../components/Bench.astro';
+import Quadrotor from '../components/robotics/Quadrotor.astro';
+import Arm from '../components/robotics/Arm.astro';
+import Balance from '../components/robotics/Balance.astro';
+import Slam from '../components/robotics/Slam.astro';
 import { site } from '../data/site';
 import type { Project } from '../lib/sheets';
 
@@ -74,6 +78,10 @@ const jsonLd = {
     )}
 
     {w.instrument === 'servo' && <div class="sheet-instrument"><Bench /></div>}
+    {w.instrument === 'quadrotor' && <div class="sheet-instrument"><Quadrotor label="Figure 1" captionId="f-quad" /></div>}
+    {w.instrument === 'arm' && <div class="sheet-instrument"><Arm label="Figure 1" captionId="f-arm" /></div>}
+    {w.instrument === 'balance' && <div class="sheet-instrument"><Balance label="Figure 1" captionId="f-balance" /></div>}
+    {w.instrument === 'slam' && <div class="sheet-instrument"><Slam label="Figure 1" captionId="f-slam" /></div>}
 
     <div class="sheet-grid">
       <nav class="toc no-print" aria-labelledby="toc-title">
@@ -106,7 +114,7 @@ const jsonLd = {
   .crumbs li + li::before { content: '/'; margin: 0 10px; color: var(--fg-3); }
   .crumbs [aria-current] { color: var(--fg-3); }
   h1 {
-    font-size: clamp(38px, 5.4vw, 64px); line-height: 1; letter-spacing: -0.04em;
+    font-size: clamp(36px, 5.2vw, 62px); line-height: 1.02; font-weight: 660; letter-spacing: -0.035em;
     margin: 18px 0 0 -0.03em;
   }
   .lede { font-size: var(--fs-lede); line-height: 1.6; max-width: 62ch; margin: 18px 0 0; }
@@ -114,19 +122,19 @@ const jsonLd = {
   /* the facts, set like a drawing's title block */
   .facts {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    margin: 28px 0 0; border: 1px solid var(--fg);
+    margin: 32px 0 0; border: 1px solid var(--rule); border-radius: var(--radius-lg);
     /* clip the cells' own right and bottom rules, so the outer frame shows on every side */
     overflow: hidden;
   }
-  .facts > div { padding: 8px 12px 10px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin: 0 -1px -1px 0; }
-  dt { font-size: 11.5px; color: var(--fg-3); }
+  .facts > div { padding: 12px 16px 14px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin: 0 -1px -1px 0; }
+  dt { font-size: 12px; color: var(--fg-3); }
   dd { margin: 2px 0 0; font-size: var(--fs-ui); color: var(--fg); }
   .links { margin-top: 18px; }
 
   .sheet-instrument { margin-top: 44px; }
   .sheet-grid {
     display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); column-gap: var(--rail-gap);
-    margin-top: 56px; border-top: 1px solid var(--fg); padding-top: 8px;
+    margin-top: 64px; border-top: 1px solid var(--rule); padding-top: 18px;
   }
   .toc-inner { position: sticky; top: calc(var(--nav-h) + 24px); padding-top: 14px; }
   .toc h2 { font-size: var(--fs-ui); margin: 0 0 8px; }
@@ -141,10 +149,10 @@ const jsonLd = {
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px 32px;
     margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--rule);
   }
-  .next { font-size: 20px; font-weight: 700; text-decoration: none; color: var(--fg); }
+  .next { font-size: 20px; font-weight: 640; text-decoration: none; color: var(--fg); }
   .next span { display: block; font-size: var(--fs-ui); font-weight: 400; color: var(--fg-3); }
   .next:hover { text-decoration: underline; text-decoration-color: var(--sel); }
-  .all { font-weight: 700; }
+  .all { font-weight: 600; }
 
   @media (max-width: 900px) {
     .sheet-grid { grid-template-columns: minmax(0, 1fr); margin-top: 40px; }

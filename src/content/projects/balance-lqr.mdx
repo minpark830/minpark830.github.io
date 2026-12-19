@@ -1,0 +1,91 @@
+---
+title: Self-balancing robot with LQR
+when: Dec 2026
+order: 133
+placement: card
+roles: [robotics, controls, embedded]
+card:
+  - Push a simulated two-wheel robot and compare the controllers. LQR settles in 1.5 seconds, versus 4 seconds for the hand-tuned PID.
+stack: C++17, TypeScript, LQR, discrete Riccati equation, Vitest
+media:
+  kind: image
+  src: /assets/robotics/balance-lqr.webp
+  width: 800
+  height: 450
+  alt: A two-wheeled robot drawn in 3D, leaning back as it recovers from a push, with its start point marked on the floor
+  caption: The robot coming back to its start after a 0.5 N·s push, from the live demo.
+links:
+  - label: Push the robot
+    href: /projects/balance-lqr/
+    primary: true
+writeup:
+  sheet: 8
+  description: Give a simulated two-wheeled robot a push. Compare how quickly it recovers under LQR and PID control, then tune the controller yourself.
+  facts:
+    - label: Robot
+      value: 1.1 kg, 70 mm wheels, 0.6 N·m of motor torque
+    - label: Controller
+      value: Discrete-time LQR at 200 Hz, firmware/lqr.hpp
+    - label: Browser model
+      value: src/lib/robotics/balance.ts, nonlinear, RK4 at 1 kHz
+    - label: Checked by
+      value: Vitest, g++, SciPy, Playwright, axe
+  instrument: balance
+---
+
+import Eq from '../../components/Eq.astro';
+
+Switch the controller to **Hand-tuned cascaded PID** and push again. The robot stays up, but it wanders back to its starting point over 4&#8239;s. LQR brings it back in 1.5&#8239;s, from the same model, with gains that came from three numbers.
+
+## The robot
+
+The robot is an inverted pendulum on wheels: a 1&#8239;kg body whose center of mass sits 10&#8239;cm above the axle, on two 70&#8239;mm wheels. The motors push the wheels and push back on the body with the same torque, up to 0.6&#8239;N·m between them. These are values I chose for a small robot; they are not a particular kit. The state is the axle's position <var>x</var>, the body's tilt <var>θ</var> from upright, and their rates.
+
+The simulation uses the full nonlinear equations of motion, from the robot's Lagrangian, with friction in the motors, integrated with fourth-order Runge–Kutta at 1&#8239;kHz. Left alone, a small tilt grows as <span class="m">e<sup>12.4<var>t</var></sup></span>, doubling every 56&#8239;ms.
+
+## Designing the gains
+
+LQR needs a linear model, so the code linearizes the nonlinear equations about upright by central differences and then discretizes them for the 200&#8239;Hz controller with a zero-order hold, computed as the exponential of an augmented matrix. The gains <var>K</var> in <span class="m"><var>u</var> = −<var>Kx</var></span> minimize
+
+<Eq n={1}><var>J</var> = Σ (<var>x</var><sup>T</sup><var>Qx</var> + <var>Ru</var><sup>2</sup>)</Eq>
+
+where <var>Q</var> weighs being away from the start and leaning, and <var>R</var> weighs using torque. The minimizing gain comes from the steady solution <var>P</var> of the discrete Riccati equation
+
+<Eq n={2}><var>P</var> = <var>A</var><sup>T</sup><var>PA</var> − <var>A</var><sup>T</sup><var>PB</var>(<var>R</var> + <var>B</var><sup>T</sup><var>PB</var>)<sup>−1</sup><var>B</var><sup>T</sup><var>PA</var> + <var>Q</var></Eq>
+
+which the code finds by iterating from <span class="m"><var>P</var> = <var>Q</var></span>. One detail mattered: the update assumes <var>P</var> is symmetric, and rounding makes it slightly not. My first version let that asymmetry grow until the iteration blew up, while SciPy's solver gave a clean answer for the same model. Symmetrizing <var>P</var> on every step fixed it, and a unit test now checks the gains against SciPy's to six digits and checks that the answer satisfies Equation 2.
+
+The sliders set the position weight, the tilt weight, and the torque weight on a log scale. The gains in the panel update as you move them: each move solves Equation 2 again, which takes a few milliseconds.
+
+## The comparison
+
+The PID is the structure many hobby balancing robots use: an outer loop turns position error into a lean to aim for, and an inner PID holds that lean. I tuned its five gains by trial in this same simulation until it survived the default push. LQR's advantage here is not that a PID cannot balance the robot, because this one does. It is that LQR finds all four gains together from one statement of what matters, and lets you trade one goal against another with a single weight.
+
+| Requirement | Limit | LQR | Hand-tuned PID |
+| --- | --- | --- | --- |
+| Peak tilt | 20° | 13.4° | 10.0° |
+| Farthest from start | 30 cm | 10.7 cm | 14.0 cm |
+| Settling time to 1 cm and 1° | 3.0 s | 1.47 s | 4.05 s |
+
+The trade is physical. To roll back to its start, the robot first has to lean the way it wants to go, so a heavier position weight rolls less and leans more, and a unit test checks exactly that. Push harder than about 1.1&#8239;N·s and no setting of the weights passes all three limits: the robot has to either lean or roll farther than they allow.
+
+## The C++
+
+The panel shows `firmware/lqr.hpp`. It splits the work the way firmware would. `lqr::design()` takes the continuous model, discretizes it, and solves Equation 2 in `double`, once, offline or at startup. `lqr::Controller::update()` is the 200&#8239;Hz control law in `float`: a four-term dot product and a torque limit. The tests compile it with `-Wall`, `-Wextra`, `-Wpedantic`, `-Wconversion`, `-Wdouble-promotion`, and `-Werror`, design gains for four sets of weights, require them to match the browser's to nine significant digits, and check the float control law and its torque limit.
+
+## How it is tested
+
+- **The model.** It stays at rest upright and falls forward from a forward lean. The linearization matches the closed-form fall rate, and the discretization matches finely integrating the continuous model over one step.
+- **The design.** The open loop is unstable and the closed loop is stable. <var>P</var> satisfies Equation 2 to 10<sup>−9</sup>, and the gains match SciPy's `solve_discrete_are`.
+- **The push test.** LQR passes all three requirements with the default weights. The PID stays up but settles too slowly. The robot ends within 1&#8239;cm and 1° of its start, torque never exceeds the limit, and the lean-against-travel trade goes the right way.
+- **The page.** Playwright changes the weights, the push, and the controller and checks the readouts and the gains block. axe checks accessibility.
+
+## Limits of the model
+
+The controller sees the true state. A real robot estimates tilt from an IMU, through a complementary or Kalman filter, and position from wheel encoders, and both add noise and delay. The motors deliver exactly the torque asked for, up to the limit, with no electrical dynamics, backlash, or dead band. The wheels never slip, the floor is flat, and the robot moves only in a straight line. I wrote this simulation for this portfolio, and none of the numbers come from a physical robot.
+
+## References
+
+- K. J. Åström and R. M. Murray, *Feedback Systems: An Introduction for Scientists and Engineers*, 2nd ed. Princeton University Press, 2021.
+- F. Grasser, A. D'Arrigo, S. Colombi, and A. C. Rufer, "JOE: a mobile, inverted pendulum," *IEEE Transactions on Industrial Electronics*, vol. 49, no. 1, pp. 107–114, 2002.
+- G. F. Franklin, J. D. Powell, and M. L. Workman, *Digital Control of Dynamic Systems*, 3rd ed. Addison-Wesley, 1998.

@@ -1,65 +1,72 @@
 ---
 import { site } from '../data/site';
 import { results } from '../data/profile';
+import { estimateCurrent } from '../lib/circuit-lab';
 
-const board = '/hardware/circuit-lab/#current-monitor';
+const layers = ['Bottom copper', 'FR-4 core', 'Top copper and pads', 'Silkscreen', 'Components'];
+const initial = 250;
 ---
 
-<section class="hero" aria-labelledby="name">
-  <div class="wrap hero-grid">
-    <div class="hero-id">
-      <p class="role">{site.role}</p>
-      <h1 id="name">Minwoo <span>Park</span></h1>
-      <p class="intro">My work spans embedded firmware, circuit and digital design, and applied machine learning.</p>
-      <p class="work">At Varian, I build control and planning software for radiotherapy machines. At Penn’s Kumar Lab, I develop test infrastructure for aerial robotics.</p>
-      <p class="avail">Penn M.S. in Electrical Engineering, expected December 2026. Open to full-time roles and relocation.</p>
-      <div class="cta">
-        <a class="btn btn-primary" href="#projects">Explore projects</a>
-        <a class="btn btn-secondary" href={site.resume} target="_blank" rel="noopener">Resume (PDF)</a>
-      </div>
-      <ul class="links">
-        <li><a href="/?for=ai-systems#projects">AI systems projects</a></li>
-        <li><a href={site.github}>GitHub</a></li>
-        <li><a href={site.linkedin}>LinkedIn</a></li>
-        <li><a href={`mailto:${site.email}`}>Email</a></li>
-      </ul>
+<section class="hero wrap" aria-labelledby="name">
+  <div class="hero-id">
+    <p class="eyebrow"><span></span> Open to full-time roles</p>
+    <h1 id="name">Minwoo <span>Park</span></h1>
+    <p class="role">Electrical &amp; software engineer</p>
+    <p class="intro">I build motion controls for radiotherapy machines at <a href="#varian">Varian</a> and develop drone test systems at <a href="#kumar-lab">Penn’s Kumar Lab</a>.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="#projects">Explore projects <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v15m-6-6 6 6 6-6"/></svg></a>
+      <a class="btn btn-secondary" href="#contact">Get in touch</a>
     </div>
+    <ul class="links">
+      <li><a href={site.github}>GitHub ↗</a></li>
+      <li><a href={site.linkedin}>LinkedIn ↗</a></li>
+      <li><a href={`mailto:${site.email}`}>Email ↗</a></li>
+    </ul>
+  </div>
 
-    <div class="hero-visual">
-      <fieldset class="render">
-        <legend class="sr-only">PCB render view</legend>
-        <div class="render-tabs">
-          <label><input type="radio" name="pcb-view" value="assembly" checked /> <span>Assembly</span></label>
-          <label><input type="radio" name="pcb-view" value="layers" /> <span>Exploded</span></label>
+  <div class="viewer">
+    <fieldset class="board" data-mesh="/assets/showcase/current-monitor.mesh">
+      <legend class="sr-only">PCB render view</legend>
+      <div class="board-bar">
+        <a href="/hardware/circuit-lab/#current-monitor" aria-label="High-side current monitor — view PCB design">High-side current monitor <span aria-hidden="true">↗</span></a>
+        <div class="tabs">
+          <label><input type="radio" name="pcb-view" value="assembly" checked /><span>Assembled</span></label>
+          <label><input type="radio" name="pcb-view" value="layers" /><span>Exploded</span></label>
         </div>
-        <figure class="render-viewport">
-          <div class="render-stage">
-            <picture class="render-image assembled">
-              <source srcset="/assets/showcase/pcb-assembly-small.webp" media="(max-width: 600px)" />
-              <img src="/assets/showcase/pcb-assembly.webp" width="1040" height="830" alt="Three-dimensional assembly render of the high-side current monitor with teal laminate, copper traces, and gold headers" decoding="async" fetchpriority="high" />
-            </picture>
-            <picture class="render-image exploded">
-              <img src="/assets/showcase/pcb-exploded.webp" width="1040" height="830" alt="Exploded rendering with the current monitor’s substrate, routed copper, and component bodies on separate levels" decoding="async" loading="lazy" />
-            </picture>
-          </div>
-          <figcaption>
-            <span>High-side current monitor</span>
-            <a href={board}>View PCB design</a>
-          </figcaption>
-        </figure>
-      </fieldset>
+      </div>
+      <figure class="stage">
+        <picture class="still assembled">
+          <source srcset="/assets/showcase/board-assembled-small.webp" media="(max-width: 600px)" />
+          <img src="/assets/showcase/board-assembled.webp" width="1200" height="900" alt="Three-dimensional render of the current monitor with a green solder mask, gold headers, shunt resistor and INA180 amplifier" decoding="async" fetchpriority="high" />
+        </picture>
+        <picture class="still exploded">
+          <img src="/assets/showcase/board-exploded.webp" width="1200" height="900" alt="Exploded render with bottom copper, FR-4 core, top copper, silkscreen and components separated" decoding="async" loading="lazy" />
+        </picture>
+        <canvas role="img" aria-label="Current monitor drawn live in 3D from the KiCad layout. Drag or use arrow keys to rotate. Press Home to reset."></canvas>
+        {layers.map((label,n) => <span class="layer" data-layer={n} aria-hidden="true">{label}</span>)}
+        <div class="hint" aria-hidden="true">↔ Drag to rotate</div>
+        <button type="button" class="reset" aria-label="Reset board rotation" title="Reset board rotation">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v5h5M3 8a7 7 0 1 1 .6 6"/></svg>
+        </button>
+      </figure>
+    </fieldset>
+    <div class="meter">
+      <label for="load">Load <b id="amps">{initial} mA</b></label>
+      <input type="range" disabled id="load" min="0" max="500" step="10" value={initial} aria-label="Load current in milliamps"/>
+      <span>Ideal output <output for="load" id="volts">{estimateCurrent(initial).ideal.toFixed(2)} V</output></span>
     </div>
   </div>
 </section>
 
-<section class="results wrap" aria-labelledby="results-title">
-  <h2 id="results-title">Selected results</h2>
+<section class="results wrap" aria-label="Selected results">
   <ul>
     {results.map((result) => (
       <li>
-        <strong>{result.amount}</strong>
-        <p>{result.what}</p>
-        <a href={result.where.href}>{result.where.label}</a>
+        <a href={result.where.href}>
+          <strong>{result.amount}</strong>
+          <span>{result.what}</span>
+          <b>{result.where.label} ↗</b>
+        </a>
       </li>
     ))}
   </ul>
@@ -67,103 +74,127 @@ const board = '/hardware/circuit-lab/#current-monitor';
 
 <style>
   .hero {
-    --hero-ink: #f2f8f7;
-    --hero-muted: #c4d3d7;
-    --hero-accent: #9bf2d9;
-    color: var(--hero-ink);
-    background: radial-gradient(ellipse at 73% 36%, #173c45 0%, #0c222d 38%, #091720 74%);
-    isolation: isolate;
+    display:grid; grid-template-columns:minmax(0, 44fr) minmax(0, 56fr);
+    align-items:center; gap:4%; padding-block:clamp(38px,4.6vw,72px);
   }
-  .hero-grid {
-    display: grid; grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr);
-    gap: clamp(24px, 4vw, 58px); align-items: center;
-    padding-block: clamp(28px, 5vw, 67px) clamp(28px, 5vw, 62px);
+  .eyebrow { display:flex; align-items:center; gap:11px; font: 500 12px/1.4 var(--font-mono); color:var(--fg-2); text-transform:uppercase; letter-spacing:.08em; margin:0; }
+  .eyebrow span { width:8px; height:8px; background:#2ea56a; box-shadow:0 0 0 4px #36ad7320; border-radius:50%; margin-left:4px; }
+  h1 { margin:22px 0 0 -.045em; font: 740 min(9.55vw,115px)/.88 var(--font-sans); font-stretch:104%; letter-spacing:-.05em; }
+  h1 span { display:block; }
+  h1 span::after { content:''; display:inline-block; width:.15em; height:.15em; margin-left:.065em; background:var(--signal); }
+  .role { margin:24px 0 0; font-size:clamp(21px,2.05vw,27px); letter-spacing:-.035em; font-weight:610; line-height:1.25; }
+  .intro { max-width:41ch; margin:10px 0 0; color:var(--fg-2); font-size:clamp(16px,1.45vw,18px); line-height:1.55; }
+  .intro a { color:var(--fg); font-weight:560; text-decoration-color:var(--rule); }
+  .cta { display:flex; gap:10px; margin-top:26px; }
+  .btn { height:46px; }
+  .links { margin-top:21px; font-size:14px; font-weight:550; }
+  .links a { color:var(--fg-2); text-decoration:none; }
+  .hero a:hover { text-decoration:underline; text-decoration-color:var(--signal); }
+  svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.65; }
+  .viewer { min-width:0; }
+  .board { margin:0; padding:0; min-width:0; border:none; }
+  .board-bar, .meter { display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:14px; }
+  .board-bar { flex-wrap:wrap; margin-bottom:14px; }
+  .board-bar a { color:var(--fg); text-decoration:none; font-weight:620; font-size:16px; letter-spacing:-.02em; }
+  .board-bar a span { margin-left:3px; }
+  .tabs { display:flex; padding:3px; background:var(--bg-2); border-radius:8px; }
+  .tabs label { position:relative; }
+  .tabs input { position:absolute; inset:0; margin:0; opacity:0; cursor:pointer; }
+  .tabs span { display:block; padding:5px 12px; font-size:13px; font-weight:580; border-radius:6px; color:var(--fg-2); }
+  .tabs label:has(:checked) span { background:var(--fg); color:var(--bg); }
+  .tabs label:has(:focus-visible) span { outline:2px solid var(--sel); outline-offset:2px; }
+  .stage {
+    position:relative; aspect-ratio:1.43; user-select:none; overflow:clip;
+    background:radial-gradient(circle,color-mix(in srgb,var(--fg) 15%,transparent) .85px,transparent 1px) center/18px 18px;
   }
-  .hero-id, .hero-visual { min-width: 0; }
-  .hero-id { padding-block: 12px; }
-  h1 {
-    margin: 10px 0 0; font: 750 clamp(62px, 8.5vw, 120px)/.9 system-ui, sans-serif;
-    letter-spacing: -.087em; text-wrap: initial;
+  .stage::before,.stage::after {
+    content:''; position:absolute; top:0; bottom:0; width:11px; pointer-events:none;
+    background:linear-gradient(var(--fg-3) 0 0) center/1px 100% no-repeat;
+    border-block:1px solid var(--fg-3); mask:linear-gradient(black 10px,transparent 10px calc(100% - 10px),black 0);
   }
-  h1 span { display: block; }
-  .role {
-    color: var(--hero-accent); font: 650 clamp(14px, 1.5vw, 18px)/1.35 system-ui, sans-serif;
-    margin: 0; letter-spacing: -.012em;
+  .stage::after { right:0; }
+  .stage canvas,.still,.still img { position:absolute; inset:0; width:100%; height:100%; display:block; object-fit:contain; }
+  .stage canvas { visibility:hidden; cursor:grab; touch-action:pan-y; outline-offset:-3px; }
+  .stage canvas:active { cursor:grabbing; }
+  .still.exploded,.board:has(input[value="layers"]:checked) .assembled,.board[data-live] .still { display:none; }
+  .board:not([data-live]):has(input[value="layers"]:checked) .exploded { display:block; }
+  .board[data-live] canvas { visibility:visible; }
+  .hint,.reset { display:none; position:absolute; bottom:12px; color:var(--fg-2); background:var(--bg); }
+  .board[data-live] :is(.hint,.reset) { display:grid; place-items:center; }
+  .hint { left:14px; font:12px var(--font-mono); padding:4px; pointer-events:none; }
+  .reset { right:14px; width:34px; height:34px; border:1px solid var(--rule); border-radius:50%; cursor:pointer; }
+  .reset:hover { border-color:var(--fg); }
+  .layer { position:absolute; pointer-events:none; font:12px/1.3 var(--font-mono); background:var(--bg); padding:2px 3px; white-space:nowrap; transform:translateY(-50%); opacity:0; }
+  .layer[data-shown] { opacity:1; }
+  .meter { margin-top:14px; color:var(--fg-2); gap:clamp(10px,2vw,24px); }
+  .meter b,output { font:600 15px var(--font-mono); color:var(--fg); margin-left:6px; }
+  .meter input { flex:1; min-width:0; height:32px; accent-color:var(--signal); cursor:pointer; margin:0; }
+  .results ul { list-style:none; display:grid; grid-template-columns:repeat(4,1fr); margin:0; padding:30px 0; border-block:1px solid var(--rule); }
+  .results li { padding:0 clamp(16px,2vw,30px); border-left:1px solid var(--rule); }
+  .results li:first-child { padding-left:0; border:none; }
+  .results a { display:flex; height:100%; flex-direction:column; gap:8px; text-decoration:none; color:var(--fg-2); font-size:15px; line-height:1.4; }
+  .results strong { font:660 clamp(26px,3vw,39px)/1.05 var(--font-sans); letter-spacing:-.045em; color:var(--fg); }
+  .results b { margin-top:auto; font-size:13px; color:var(--fg); font-weight:600; }
+  .results a:hover b { text-decoration:underline; text-decoration-color:var(--signal); }
+  @media (max-width:780px) {
+    .hero { grid-template-columns:1fr; gap:34px; padding-block:36px; }
+    h1 { font-size:min(13.75vw,108px); margin-top:16px; }
+    h1 span { display:inline; }
+    .role { margin-top:16px; }
+    .intro { max-width:54ch; }
+    .cta { margin-top:18px; }
+    .links { margin-top:16px; }
+    .viewer { width:100%; max-width:610px; justify-self:center; }
+    .results ul { grid-template-columns:1fr 1fr; row-gap:24px; }
+    .results li:nth-child(3) { border:none; padding-left:0; }
+    .results li:nth-child(even) { padding-right:0; }
   }
-  .intro { font: 430 clamp(16px, 1.8vw, 22px)/1.45 system-ui, sans-serif; max-width: 33ch; margin: 20px 0 0; }
-  .work, .avail { color: var(--hero-muted); max-width: 48ch; font-size: .92rem; margin: 11px 0 0; }
-  .avail { font-size: .84rem; }
-  .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 21px; }
-  .hero .btn { border-radius: 8px; border-color: #73969b; }
-  .hero .btn-primary { color: #10232b; background: var(--hero-accent); border-color: var(--hero-accent); }
-  .hero .btn-primary:hover { background: #c8faed; border-color: #c8faed; }
-  .hero .btn-secondary { color: var(--hero-ink); background: #133039; }
-  .hero .btn-secondary:hover { background: #1c4650; }
-  .hero .links a, .hero figcaption a { color: var(--hero-accent); }
-  .hero :focus-visible { outline-color: var(--hero-accent); }
-
-  .render { min-width: 0; margin: 0; padding: 9px; border: 1px solid #37626b; border-radius: 18px; position: relative; background: #0b202a; }
-  .render-tabs {
-    position: absolute; z-index: 2; inset: 16px 16px auto auto;
-    display: flex; gap: 3px; border: 1px solid #567e87; border-radius: 8px;
-    padding: 3px; background: #102833;
+  @media (max-width:550px), (min-width:781px) and (max-width:930px) {
+    .eyebrow { font-size:11px; }
+    .btn { padding-inline:14px; font-size:14px; height:42px; }
+    .board-bar { gap:8px; }
+    .board-bar a { font-size:14px; }
+    .tabs span { padding:6px 7px; font-size:12px; }
+    .hint { font-size:10px; left:4px; bottom:6px; }
+    .meter { margin-top:8px; font-size:13px; }
+    .meter b,output { display:block; font-size:14px; margin:0; }
+    .meter span { text-align:right; }
+    .results a { font-size:14px; }
+    .layer { font-size:10px; }
+    .board-bar a { flex:1; line-height:1.1; }
   }
-  .render-tabs label { position: relative; color: #d7e7ec; }
-  .render-tabs input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-  .render-tabs span { display: block; padding: 5px 10px; font-size: .8rem; line-height: 1.55; font-weight: 700; border-radius: 5px; }
-  .render-tabs label:has(:checked) span { background: var(--hero-accent); color: #122630; }
-  .render-tabs label:has(:focus-visible) span { outline: 2px solid var(--hero-accent); outline-offset: 3px; }
-  .render-stage {
-    display: grid; border-radius: 11px; aspect-ratio: 1040 / 830; overflow: hidden;
-    background:
-      radial-gradient(ellipse at 48% 45%, #205058, transparent 63%),
-      linear-gradient(90deg, #81d9cf18 1px, transparent 1px) 50% 50% / 25px 25px,
-      linear-gradient(#81d9cf18 1px, transparent 1px) 50% 50% / 25px 25px,
-      #0e2631;
-  }
-  .render-image { grid-area: 1 / 1; display: block; }
-  .render-image img { display: block; width: 100%; height: auto; }
-  .render-image.exploded, .render:has(input[value="layers"]:checked) .assembled { display: none; }
-  .render:has(input[value="layers"]:checked) .exploded { display: block; }
-  .render figcaption {
-    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 10px;
-    padding: 4px 6px 2px; margin-top: 7px; color: var(--hero-muted); font-size: .84rem;
-  }
-  .render figcaption > span { color: var(--hero-ink); font-weight: 700; }
-
-  .results { padding-top: clamp(29px, 4.7vw, 51px); }
-  .results h2 { margin: 0 0 12px; font: 720 clamp(21px,2.4vw,30px)/1.15 system-ui,sans-serif; letter-spacing: -.035em; }
-  .results ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px; }
-  .results li { display: flex; flex-direction: column; min-width: 0; padding: clamp(12px,2vw,21px); border: 1px solid var(--rule); border-radius: 13px; background: var(--bg-2); }
-  .results strong { display: block; color: var(--fg); font: 740 clamp(20px,3vw,41px)/1.03 system-ui,sans-serif; letter-spacing: -.065em; }
-  .results p { margin: 8px 0 9px; color: var(--fg-2); font-size: .9rem; line-height: 1.42; }
-  .results a { margin-top: auto; font-size: .88rem; font-weight: 700; }
-  @media (prefers-reduced-motion: no-preference) {
-    .render-image.exploded { animation: render-arrive .35s cubic-bezier(.2,.65,.25,1) both; }
-    @media (min-width: 851px) {
-      .hero-id { animation: hero-arrive .5s ease-out both; }
-      .render-image.assembled { animation: render-arrive .35s cubic-bezier(.2,.65,.25,1) both; }
-    }
-    .hero .btn { transition: background-color .2s, border-color .2s; }
-    .render-viewport img { transition: transform .45s cubic-bezier(.2,.65,.25,1); }
-    @media (hover: hover) { .render-stage:hover img { transform: scale(1.035); } }
-    @keyframes hero-arrive { from { transform: translateY(10px); } to { transform: translateY(0); } }
-    @keyframes render-arrive { from { transform: translateY(4px) scale(.985); } to { transform: translateY(0) scale(1); } }
-  }
-  @media (max-width: 850px) {
-    .hero-grid { grid-template-columns: minmax(0,1fr); gap: 21px; }
-    .hero-id { padding-block: 1px; }
-    h1 { font-size: clamp(47px, 10vw, 82px); }
-    h1 span { display: inline; }
-    .hero-visual { max-width: 610px; width: 100%; }
-    .results ul { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  }
-  @media (max-width: 390px) { .hero .btn { padding-inline: 12px; } }
-  @media print {
-    .hero { background: #fff; color: #000; }
-    .hero :is(.role,.work,.avail,.links a) { color: #222; }
-    .hero-visual, .hero .cta { display: none; }
-    .hero-grid { display: block; }
-    h1 span { display: inline; }
-  }
+  @media print { .viewer,.hero .cta { display:none; } .hero { display:block; } h1 span { display:inline; } }
 </style>
+
+<script>
+  import { estimateCurrent } from '../lib/circuit-lab';
+  const input = document.querySelector<HTMLInputElement>('#load')!;
+  const amps = document.getElementById('amps')!;
+  const volts = document.getElementById('volts')!;
+  const design = document.querySelector<HTMLAnchorElement>('.board-bar a')!;
+  const update = () => {
+    design.search = input.value === input.defaultValue ? '' : '?ma=' + input.value;
+    amps.textContent = input.value + ' mA';
+    volts.textContent = estimateCurrent(input.valueAsNumber).ideal.toFixed(2) + ' V';
+  };
+  input.disabled = false;
+  input.addEventListener('input',update);
+  update();
+
+  // Keep the static render until touch on small devices.
+  const root = document.querySelector<HTMLElement>('.board[data-mesh]')!;
+  let started = false;
+  const start = () => {
+    if (started) return;
+    started = true;
+    import('../scripts/board3d').then((m) => m.mountBoard(root)).catch(() => {
+      // Both views still work with CSS alone.
+    });
+  };
+  root.addEventListener('pointerdown', start, { once:true });
+  root.addEventListener('change', start, { once:true });
+  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once:true });
+  }
+</script>

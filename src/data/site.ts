@@ -3,7 +3,7 @@ export const site = {
   name: 'Minwoo Park',
   givenName: 'Minwoo',
   familyName: 'Park',
-  role: 'Electrical and software engineer',
+  role: 'Robotics, electrical, and software engineer',
   url: 'https://minpark830.github.io/',
   email: 'mwpark@engineering.upenn.edu',
   resume: '/assets/Minwoo_Park_Resume.pdf',
@@ -12,18 +12,18 @@ export const site = {
   repo: 'https://github.com/minpark830/minpark830.github.io',
   ohm: 'https://minpark830.github.io/ohm/',
   description:
-    "Minwoo Park's engineering portfolio covers embedded C/C++, electronics, PCB and FPGA/ASIC design, software testing, and applied machine learning. Includes project demos and results from Varian, Stryker, and Penn.",
-  ogTitle: 'Minwoo Park | Electrical and Software Engineering',
+    "Minwoo Park's engineering portfolio covers robotics, embedded C/C++, controls, electronics, PCB and FPGA/ASIC design, and applied machine learning. Includes live demos and results from Varian, Stryker, and Penn.",
+  ogTitle: 'Minwoo Park | Robotics, Electrical, and Software Engineering',
   ogDescription:
-    'Explore embedded firmware, routed boards and RTL, production test automation, and machine learning evaluation with interactive demos and engineering results.',
+    'Explore robot control and estimation, embedded firmware, routed boards and RTL, and machine learning evaluation with live demos and engineering results.',
   ogImageAlt:
-    'Minwoo Park, embedded software and controls engineer, next to a servo step response that meets its requirements.',
+    'Minwoo Park, electrical and software engineer, beside a 3D view of his high-side current monitor PCB.',
 } as const;
 
 
 /** Project filters and the skills that each role's work demonstrates. */
 export const roleIds = ['electrical', 'hardware', 'embedded', 'software', 'ml', 'ai-systems', 'controls', 'robotics'] as const;
-export type Role = (typeof roleIds)[number];
+type Role = (typeof roleIds)[number];
 
 interface RoleProfile {
   label: string;
@@ -64,12 +64,12 @@ export const roles: Record<Role, RoleProfile> = {
   },
   robotics: {
     label: 'Robotics',
-    skills: 'Differential-drive kinematics, occupancy-grid planning, sensor fusion, state estimation, and robot validation',
-    evidence: { label: 'Warehouse robotics lab', href: '/robotics/warehouse/' },
+    skills: 'Quadrotor control on SE(3), inverse kinematics, LQR, EKF-SLAM, differential-drive kinematics, occupancy-grid planning, sensor fusion',
+    evidence: { label: 'Crazyflie swarm controller', href: '/projects/swarm/' },
   },
   controls: {
     label: 'Controls',
-    skills: 'PID and feedforward, trajectory planning, state estimation, convex optimization, MATLAB and Simulink',
+    skills: 'PID and feedforward, LQR, geometric control, trajectory planning, state estimation, convex optimization, MATLAB and Simulink',
     evidence: { label: 'Servo algorithms at Varian', href: '#varian' },
   },
 };

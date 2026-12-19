@@ -1,0 +1,24 @@
+---
+// One readout across the top of an instrument: a value, whether it passes,
+// and its limit. Scripts update it with setCell() in src/scripts/robotics/view3d.ts.
+interface Props {
+  id: string;
+  label: string;
+  value: string;
+  limit: string;
+  /** null for a readout with no requirement */
+  pass: boolean | null;
+}
+const { id, label, value, limit, pass } = Astro.props;
+---
+
+<div class:list={['cell', { pass: pass === true, fail: pass === false }]} id={id}>
+  <span class="lbl">{label}</span>
+  <span class="val">
+    <span class="num">{value}</span>
+    {pass !== null && (
+      <span class="st"><svg viewBox="0 0 12 12" aria-hidden="true"><path class="ic-pass" d="M2 6.5l2.6 2.6L10 3.4"></path><path class="ic-fail" d="M3 3l6 6M9 3l-6 6"></path></svg><span class="st-word">{pass ? 'Pass' : 'Fail'}</span></span>
+    )}
+  </span>
+  <span class="lim">{limit}</span>
+</div>

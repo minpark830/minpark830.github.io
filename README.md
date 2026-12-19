@@ -3,7 +3,11 @@
 Minwoo Park's portfolio, live at **https://minpark830.github.io**.
 
 A static site built with [Astro](https://astro.build) and TypeScript. The home
-page includes a role-filtered project gallery and links to a live PID servo you can tune. A second instrument
+page opens on a live 3D render of one of the boards, drawn from its KiCad file,
+and lets visitors vary the load to see its ideal ADC output. The gallery starts with six selected projects. Search matches titles, descriptions and skills, and role filters can be shared by URL.
+Four robotics write-ups run browser simulations checked against C++ implementations of a quadrotor
+flight controller, robot arm inverse kinematics, a self-balancing robot with LQR,
+and an EKF-SLAM rover. A motion planner
 plans jerk-limited moves and shows the vibration they leave in a payload, and
 project write-ups go deeper than the cards. Every change is type-checked, unit-tested, checked in a
 real browser for accessibility and behavior, and held to Lighthouse budgets
@@ -14,6 +18,9 @@ before GitHub Actions deploys it.
 | Check | Tool | What it catches |
 | --- | --- | --- |
 | Types | `astro check` | Type errors in pages, components, and scripts |
+| Robotics models | Vitest | Quadrotor: mixer limits, attitude error to 180°, every flight passes, upsets and wind fail as described. Arm: Jacobian against finite differences, damped least squares against the closed form over 1,000 targets, joint limits. Balancing robot: discretization, the Riccati equation and SciPy's gains, the push test. EKF-SLAM: 100-run Monte Carlo for accuracy and NEES consistency, loop closure, gating |
+| Robotics C++ | Vitest + g++ | Compiles `se3_control.hpp`, `arm_ik.hpp`, `lqr.hpp`, and `ekf_slam.hpp` with strict warnings and checks each against its browser model: motor thrusts on 400 states, joints on 300 targets, gains to nine digits, every SLAM association on replayed runs |
+| Board mesh | Vitest | The 3D board's mesh is well formed, every index is in range, and it matches the KiCad outline and footprint count |
 | Servo model | Vitest | The published numbers, the 2% steady error without integral action, no derivative kick, actuator limits, RK4 against the exact solution, and the tuning hints converging from 300 random starts |
 | Motion planner | Vitest | 500 random moves end exactly at the target, at rest, inside every limit; the duration formula; matched jerk ramps cancel an undamped mode; the tuning hints converge from 300 random starts |
 | C++ parity | Vitest + g++ | Compiles `firmware/pid.hpp` and `firmware/scurve.hpp` with strict warnings (`-Wconversion -Wdouble-promotion` for the planner), runs both on the same inputs as the browser models, and requires agreement to 1e-6; also compiles `firmware/control_loop.cpp` |
@@ -36,15 +43,17 @@ src/
   data/                experience, skills, education, results, and site-wide facts
   lib/servo.ts         the servo model, shared by its instrument and the tests
   lib/motion.ts        the motion planner and payload model, shared the same way
-  scripts/             browser code for the two instruments and the role filter
+  lib/robotics/        quadrotor, arm, balancing robot, and EKF-SLAM models, shared by their instruments and tests
+  scripts/             browser code for the instruments, the 3D board, and the role filter
   styles/              global tokens, and the shared instrument styles
-firmware/              pid.hpp, gains.hpp, control_loop.cpp, scurve.hpp: the C++ shown beside the instruments
+firmware/              the C++ shown beside the instruments: pid.hpp, gains.hpp, control_loop.cpp, scurve.hpp,
+                       se3_control.hpp (quadrotor), arm_ik.hpp, lqr.hpp, ekf_slam.hpp
 tests/
   unit/                servo and planner models, and C++ parity
   dist/                checks on the built site
   e2e/                 browser and accessibility tests
   cpp/                 the C++ test harnesses and a stand-in STM32 header
-public/assets/         resume PDF, fonts, video posters, icons
+public/assets/         resume PDF, fonts, the board mesh and stills, video posters, icons
 .github/workflows/     deploy.yml: check, test, build, deploy
 lighthouserc.json      Lighthouse assertions and budgets
 ```
@@ -96,14 +105,44 @@ separately.
 
 ## Design notes
 
-- The site is drawn like an engineering drawing set: numbered figures, and a
-  title block on every page giving the sheet number and the commit it was
-  built from.
-- Text is set in B612, the typeface designed for Airbus cockpit displays. Code
-  and math use system faces, because B612's parentheses and brackets look
-  alike at small sizes.
-- Color is semantic, as on a glass cockpit: cyan for what you can change,
-  magenta for targets, green for measured values and passing checks, amber for
-  failures. Nothing is colored for decoration.
+- The home page opens on a real board: the high-side current monitor, drawn
+  live with WebGL 2 from its KiCad file. Visitors can drag it, and the
+  Exploded view lifts its copper, silkscreen, and parts apart with each layer
+  named. A still image photographed from the same renderer shows first, and it
+  stays in place in browsers without WebGL. On phones the live board starts
+  only when the visitor touches it or picks a view.
+- One typeface, Archivo, with weight and width axes. The name and section
+  headings are set wide; text stays at normal width.
+- The interface uses paper, ink and solder mask green with an orange accent.
+  Instruments use green for passing measurements, magenta for targets and amber for failures.
+- Run `node design-assets/identity.mjs` to regenerate the icons and social preview.
+- The six featured entries are listed in `src/components/Projects.astro`.
+  `/?for=all#projects` shows the full collection. Add `&q=NumPy` before
+  the hash to share a search within any role.
+- Write-up pages still form a numbered drawing set, with a title block on
+  every page giving the sheet number and the commit it was built from.
 - There is no tracking, and the page makes no third-party requests until a
   visitor plays a video, which then loads from youtube-nocookie.com.
+
+## Rebuild the robotics card images
+
+```sh
+npm run build && npm run preview -- --port 4321 &
+node design-assets/robot-previews.mjs          # photographs each robotics instrument for its card
+```
+
+## Rebuild the 3D board
+
+The mesh and its stills are committed, so the site build does not need these
+steps. Run them after changing the current monitor's layout:
+
+```sh
+node design-assets/board-mesh.mjs              # KiCad file -> public/assets/showcase/current-monitor.mesh
+npm run build && npm run preview -- --port 4321 &
+node design-assets/board-stills.mjs            # photographs the live board for the still images
+```
+
+`board-mesh.mjs` reads the `.kicad_pcb` file directly (no KiCad install
+needed) and bakes the parts' shadows into the mesh. Silkscreen text uses the
+stroke font KiCad itself draws with (`design-assets/newstroke-ascii.json`,
+from KiCad's NewStroke font, SIL Open Font License).

@@ -1,11 +1,15 @@
 import { expect, test } from '@playwright/test';
 
 const sheets = [
-  { path: '/', title: 'Minwoo Park', n: '1 of 5' },
-  { path: '/projects/swarm/', title: 'Crazyflie swarm controller', n: '2 of 5' },
-  { path: '/projects/fotomagic/', title: 'FotoMagic photo editor', n: '3 of 5' },
-  { path: '/projects/servo/', title: 'How the live servo works', n: '4 of 5' },
-  { path: '/projects/motion/', title: 'Jerk-limited motion planner', n: '5 of 5' },
+  { path: '/', title: 'Minwoo Park', n: '1 of 9' },
+  { path: '/projects/swarm/', title: 'Crazyflie swarm controller', n: '2 of 9' },
+  { path: '/projects/fotomagic/', title: 'FotoMagic photo editor', n: '3 of 9' },
+  { path: '/projects/servo/', title: 'How the live servo works', n: '4 of 9' },
+  { path: '/projects/motion/', title: 'Jerk-limited motion planner', n: '5 of 9' },
+  { path: '/projects/quadrotor/', title: 'Quadrotor flight controller', n: '6 of 9' },
+  { path: '/projects/arm-ik/', title: 'Robot arm inverse kinematics and pick-and-place', n: '7 of 9' },
+  { path: '/projects/balance-lqr/', title: 'Self-balancing robot with LQR', n: '8 of 9' },
+  { path: '/projects/ekf-slam/', title: 'EKF-SLAM rover', n: '9 of 9' },
 ];
 
 for (const s of sheets) {
@@ -24,7 +28,7 @@ for (const s of sheets) {
 
 test('the sheets link to one another in a loop', async ({ page }) => {
   await page.goto('/projects/swarm/');
-  for (const next of ['FotoMagic photo editor', 'How the live servo works', 'Jerk-limited motion planner', 'Crazyflie swarm controller']) {
+  for (const next of sheets.slice(2).map((s) => s.title).concat('Crazyflie swarm controller')) {
     await page.getByRole('link', { name: new RegExp(`Next sheet ${next}`) }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(next);
   }

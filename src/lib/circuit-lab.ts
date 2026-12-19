@@ -25,7 +25,7 @@ export const loadChoices = [
   { value: 'open', label: 'Open end', resistance: Infinity },
   { value: 'double', label: '60 Ω effective load', resistance: 60 },
 ] as const;
-export type LoadOption = (typeof loadChoices)[number];
+type LoadOption = (typeof loadChoices)[number];
 
 const CABLE_OHMS = 120;
 const SOURCE_OHMS = 30;
