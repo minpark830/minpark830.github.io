@@ -11,7 +11,8 @@ export function mountRoleFilter(): void {
   const names = new Map(radios.map((r) => [r.value, r.nextElementSibling!.textContent!]));
   const items = [...document.querySelectorAll<HTMLElement>('#proj-grid article')].map((el) => {
     const roles = el.dataset['roles']!.split(' ');
-    const content = normalize([el.textContent, ...roles, ...roles.map(r => names.get(r))].join(' '));
+    let index: string | undefined;
+    const content = () => index ??= normalize([el.textContent, ...roles, ...roles.map(r => names.get(r))].join(' '));
     return { el, roles, content };
   });
 
@@ -23,7 +24,7 @@ export function mountRoleFilter(): void {
     let count = 0;
     for (const { el, roles, content } of items) {
       const match = role ? role === 'all' || roles.includes(role) : el.hasAttribute('data-pick');
-      el.hidden = !match || !words.every((word) => content.includes(word));
+      el.hidden = !match || (!!query && !words.every((word) => content().includes(word)));
       if (!el.hidden) count++;
     }
     browse.hidden = !!role;

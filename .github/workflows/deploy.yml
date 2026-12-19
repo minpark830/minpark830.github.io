@@ -50,7 +50,22 @@ jobs:
 
       # Measure cold page loads before launching the software WebGL browser suite.
       - name: Lighthouse budgets
-        run: npm run lhci
+        run: |
+          # Print the underlying scores even when an assertion fails.
+          status=0
+          npm run lhci || status=$?
+          python3 - <<'PY'
+          import glob, json, urllib.parse
+          for f in sorted(glob.glob('.lighthouseci/lhr-*.json')):
+              with open(f) as report:
+                  data = json.load(report)
+              url = urllib.parse.urlparse(data['finalDisplayedUrl']).path
+              audits = data['audits']
+              print(url, data['categories']['performance']['score'],
+                    'LCP', audits['largest-contentful-paint']['displayValue'],
+                    'TBT', audits['total-blocking-time']['displayValue'])
+          PY
+          exit "$status"
 
       - name: Install Chromium
         run: npx playwright install --with-deps chromium

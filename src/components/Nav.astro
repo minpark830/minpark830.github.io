@@ -139,6 +139,7 @@ const sections = [
     };
     addEventListener('scroll', schedule, { passive: true });
     addEventListener('resize', schedule);
-    update();
+    // At the top no link is active. Avoid forcing layout before filtering.
+    if (location.hash || window.scrollY) schedule();
   }
 </script>
