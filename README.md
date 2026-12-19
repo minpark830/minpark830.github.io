@@ -106,9 +106,9 @@ separately.
 ## Design notes
 
 - The home page opens on Spectra-128, a four-layer RGB display design drawn
-  live with WebGL 2 from its KiCad file. In **Case**, turn the orange dial to step through the wave or press it to play and pause. The arrow keys also turn the focused dial. **Open** separates the lid, populated PCB and tray. **PCB** shows the bare assembly. Choose **Explode** to separate the four copper layers and three groups of parts. Drag to rotate, adjust the two sliders independently or select any group to see it on its own. [Open the stack directly](https://minpark830.github.io/hardware/spectra/#stack).
+  live with WebGL 2 from its KiCad file. In **Case**, press the orange dial to change animations and turn it to change the playback rate in 0.25× steps from 0× to 3×. Use the slider to inspect a single frame. The arrow keys also turn the focused dial. **Open** separates the lid, populated PCB and tray. **PCB** shows the bare assembly. Choose **Explode** to separate the four copper layers and three groups of parts. Drag to rotate, adjust the two sliders independently or select any group to see it on its own. [Open the stack directly](https://minpark830.github.io/hardware/spectra/#stack).
   A still image photographed from the same renderer shows first, and it
-  stays in place in browsers without WebGL. The live board starts on hover, keyboard focus, touch or wave input. See [the board notes](circuit-projects/spectra/README.md) for verification and limitations.
+  keeps a working 2D dial and LED panel in Case view if WebGL is unavailable. The live board starts on hover, keyboard focus, touch or display input. See [the board notes](circuit-projects/spectra/README.md) for verification and limitations.
 - One typeface, Archivo, with weight and width axes. The name and section
   headings are set wide; text stays at normal width.
 - The interface uses paper, ink and solder mask green with an orange accent.
@@ -144,6 +144,13 @@ node design-assets/board-stills.mjs            # photographs the live board for 
 needed). It uses saved copper fills from both ground planes and the 5 V plane. Refill and save after routing edits before rebuilding the mesh or exporting Gerbers. Silkscreen text uses the
 stroke font KiCad itself draws with (`design-assets/newstroke-ascii.json`,
 from KiCad's NewStroke font, SIL Open Font License).
+
+### Spectra-128 animations
+
+The display, pixel inspector and Pico share the same palette and 384 frames.
+After editing `src/lib/spectra.ts` run `node design-assets/spectra-frames.mjs`
+to regenerate `firmware/animations.h`. Run the firmware tests in the board
+notes and update both downloadable design archives.
 
 ### Spectra-128 enclosure
 

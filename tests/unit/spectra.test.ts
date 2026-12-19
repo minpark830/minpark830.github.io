@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { spectrum, litCount } from '../../src/lib/spectra';
+import { spectrum, litCount, modes, pixels, palette, maxSpeed, period } from '../../src/lib/spectra';
 
 const board = readFileSync('circuit-projects/spectra/spectra.kicad_pcb', 'utf8');
 const pads = new Map<string,string[]>();
@@ -16,7 +16,7 @@ describe('Spectra-128', () => {
     const entry = (path:string) => execFileSync('unzip', ['-p',zip,'spectra/'+path], {encoding:'utf8',maxBuffer:4_000_000});
     expect(readFileSync(zip).equals(readFileSync('public/assets/hardware/spectra.zip'))).toBe(true);
     expect(entry('spectra.kicad_pcb') === board).toBe(true);
-    for (const file of ['firmware/dial.h','firmware/main.c','Spectra.pretty/Encoder.kicad_mod','spectra.kicad_sch','BOM.csv']) {
+    for (const file of ['firmware/dial.h','firmware/main.c','firmware/frame.h','firmware/animations.h','firmware/check.c','Spectra.pretty/Encoder.kicad_mod','spectra.kicad_sch','BOM.csv']) {
       expect(entry(file) === readFileSync('circuit-projects/spectra/'+file,'utf8')).toBe(true);
     }
     expect(entry('fab/spectra.drl').match(/G85/g)).toHaveLength(2);
@@ -60,6 +60,32 @@ describe('Spectra-128', () => {
       }
       expect(pads.get('TP'+(row+1))![0]).toBe('/L'+row+'_16');
     }
+  });
+
+  it('ships identical browser and RP2040 pixels, color bytes and speed steps', () => {
+    const header=readFileSync('circuit-projects/spectra/firmware/animations.h','utf8');
+    const rows=[...header.matchAll(/^ +\{([0-9,]+)\},$/gm)].map(m=>m[1]!);
+    expect(rows.splice(0,palette.length)).toEqual(palette.map(c=>c.join(',')));
+    expect(palette.flat().every(c=>c>=0 && c<=24)).toBe(true);
+    const delays=Array.from({length:maxSpeed+1},(_,s)=>s ? period(s)*1000 : 0);
+    expect(header).toContain('= {'+delays.join(',')+'};');
+    expect(rows).toHaveLength(64*modes.length);
+    const signatures=new Set<string>();
+    for (let m=0; m<modes.length; m++) {
+      const frames=new Set<string>();
+      for(let f=0;f<64;f++) {
+        const leds=pixels(m,f);
+        expect(leds).toHaveLength(128);
+        expect(leds.every(n=>n<palette.length)).toBe(true);
+        expect(leds.some(Boolean)).toBe(true);
+        expect(leds.join(',')).toBe(rows[m*64+f]);
+        frames.add(leds.join(','));
+      }
+      expect(frames.size).toBeGreaterThanOrEqual(32);
+      expect(pixels(m,64)).toEqual(pixels(m,0));
+      signatures.add(pixels(m,0).join(','));
+    }
+    expect(signatures.size).toBe(6);
   });
 
   it('keeps the displayed count in sync with all 64 frames and the default render', () => {

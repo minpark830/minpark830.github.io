@@ -125,7 +125,7 @@ export function enclosure({ W, H, T, bores, usb, power, dial, V, tri, quad, flat
     const a=i*Math.PI/12;
     stroke(radial(15.4,a),radial(i%3?16.6:18,a),i%3?.34:.65,15.05,ink,lid);
   }
-  text('FRAME',[cx,cy-21.3],2.3,.44,0,lid,15.04,ink);
+  text('SPEED',[cx,cy-21.3],2.3,.44,0,lid,15.04,ink);
   const disc=r=>circle(cx,cy,r,144);
   profile(disc,[[14.3,15.02],[13.88,15.38,edge],[12.4,15.42,graphite],[11.6,15.56,recess],
     [4.2,15.56,recess]],lid);

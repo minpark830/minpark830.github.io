@@ -34,19 +34,20 @@ int main(void) {
         gpio_pull_up(pin);
     }
     sleep_ms(100);
-    Dial dial = dial_init(gpio_get_all());
-    unsigned displayed = 64;
+    Dial dial = dial_init(gpio_get_all(), time_us_32());
+    unsigned displayed = MODE_COUNT * FRAME_COUNT;
     uint32_t last_tx = time_us_32() - 1500u;
     for (;;) {
         uint32_t now = time_us_32();
         dial_sample(&dial, gpio_get_all(), now);
         // One lane takes 480 us. Leave over 1 ms low for reset, and never
         // reuse the frame buffer while DMA is reading it.
-        if (displayed != dial.frame && now - last_tx >= 1500u && !dma_channel_is_busy(channel)) {
-            encode(data, dial.frame);
+        unsigned current = dial.mode * FRAME_COUNT + dial.frame;
+        if (displayed != current && now - last_tx >= 1500u && !dma_channel_is_busy(channel)) {
+            encode(data, dial.mode, dial.frame);
             last_tx = time_us_32();
             dma_channel_configure(channel, &config, &pio->txf[sm], data, WORDS, true);
-            displayed = dial.frame;
+            displayed = current;
         }
         sleep_us(200);
     }

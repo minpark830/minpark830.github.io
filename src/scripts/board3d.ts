@@ -1,4 +1,4 @@
-import { spectrum } from '../lib/spectra';
+import { palette, pixels } from '../lib/spectra';
 /**
  * Draws a circuit board live with WebGL 2 from the mesh that
  * design-assets/board-mesh.mjs builds out of the board's KiCad file.
@@ -87,7 +87,7 @@ const FS = `#version 300 es
 precision highp float;
 in vec3 vPos; in vec3 vBoard; flat in int vMat; flat in int vLayer; in float vAo;
 uniform vec3 uEye;  uniform vec2 uSize; uniform float uExplode;
-uniform vec3 uBase[28]; uniform vec2 uFinish[28]; uniform float uBars[16];
+uniform vec3 uBase[28]; uniform vec2 uFinish[28]; uniform vec3 uPixels[128];
 uniform sampler2D uShade; uniform sampler2D uCopper;
 out vec4 frag;
 const vec3 uKey = normalize(vec3(-.42,.52,.74));
@@ -139,11 +139,9 @@ void main() {
     col*=.88+.14*smoothstep(-100.,100.,vBoard.x);
   }
   if (vMat==22 || (d<6.0 && vLayer>=3 && vLayer<7)) {
-    bool on = uBars[cell.x] >= float(8-cell.y);
-    vec3 hues[8] = vec3[8](vec3(1.,.028,.003), vec3(1.,.14,.005),
-      vec3(1.,.54,.007),vec3(.11,1.,.20),vec3(.0,1.,.70),vec3(.0,.75,1.),
-      vec3(.01,.30,1.),vec3(.09,.055,1.));
-    vec3 hue = hues[cell.y];
+    vec3 hue = uPixels[cell.y*16+cell.x];
+    float level = max(hue.r,max(hue.g,hue.b));
+    bool on = level>0.;
     if (vMat==22) {
       vec2 q=abs(local)-vec2(1.64,1.89);
       float r=length(max(q,0.))+min(max(q.x,q.y),0.);
@@ -152,9 +150,9 @@ void main() {
       col=vec3(.003,.006,.012)+vec3(.06,.07,.08)*smoothstep(.935,1.,sheen);
       col+=vec3(.014,.018,.025)*lens;
       if (on) col+=clamp(1.-(vPos.z-vBoard.z)*.28,0.,1.)*
-        (hue*(1.55*lens+.78*exp(-d*d*.093))+vec3(.25)*exp(-d*d*.26));
+        (hue*(1.55*lens+.78*exp(-d*d*.093))+vec3(.25*level)*exp(-d*d*.26));
     } else if (vMat==12) {
-      if (on) col = hue * (2.1+.7*(1.-d*.42)) + vec3(.84*exp(-d*d*.72));
+      if (on) col = hue * (2.1+.7*(1.-d*.42)) + vec3(.84*level*exp(-d*d*.72));
       else {
         col *= .30;
         if (abs(local.x)<.45 && abs(local.y)<.63) col *= .2;
@@ -262,7 +260,10 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
   gl.uniform3fv(u(prog, 'uBase'), mesh.palette.subarray(0,84));
   gl.uniform2fv(u(prog, 'uFinish'), mesh.palette.subarray(84));
   gl.uniform1i(u(prog, 'uShade'), 0);
-  const uBars = u(prog, 'uBars');
+  const uPixels = u(prog, 'uPixels[0]');
+  const mode = document.querySelector<HTMLSelectElement>('#mode')!;
+  const rgb = new Float32Array(128*3);
+  const colors = palette.map(([g,r,b])=>[r!/24,g!/24,b!/24]);
   const dial = root.querySelector<HTMLButtonElement>('.dial')!;
   const phase = document.querySelector<HTMLInputElement>('#phase')!;
   const uVP = u(prog, 'uVP');
@@ -386,7 +387,9 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
     gl!.useProgram(prog);
     gl!.uniformMatrix4fv(uVP, false, vp);
     gl!.uniform3fv(uEye, eye);
-    gl!.uniform1fv(uBars, spectrum(phase.valueAsNumber));
+    const leds=pixels(mode.selectedIndex,phase.valueAsNumber);
+    for (let i=0;i<leds.length;i++) rgb.set(colors[leds[i]!]!,i*3);
+    gl!.uniform3fv(uPixels,rgb);
     gl!.uniform1fv(uLift, z);
     gl!.uniform1f(uAngle,-Number(dial.value)*Math.PI/12);
     gl!.uniform1f(uPush,dial.matches(':active') ? .5 : 0);
@@ -534,9 +537,9 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
     cancelAnimationFrame(raf);
     inspect(-1);
     for(const el of [...labels,gap,lift]) el.disabled = true;
-    dial.disabled = true;
     delete root.dataset['live'];
     root.dataset['unavailable'] = '';
+    root.dispatchEvent(new Event('spectra-fallback'));
   }, { once:true });
   wake();
 }

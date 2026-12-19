@@ -148,9 +148,9 @@ describe('the built site', () => {
     const css = files.filter((f) => f.endsWith('.css')).reduce((n, f) => n + gz(f), 0);
     const home = gz(join(DIST, 'index.html'));
     // Budgets in gzipped bytes. Raise them on purpose, not by accident.
-    // Allow 1 KB more site-wide for the shared 3D dial and pointer controls.
+    // Allow 2 KB more site-wide for the LED animations and on-demand 2D fallback.
     // Each page loads only its own scripts, which the next test holds to 14 KB.
-    expect(js).toBeLessThan(49_000);
+    expect(js).toBeLessThan(51_000);
     // The two Spectra views now share a separate sheet for the 3D controls.
     // Limit the combined site CSS and the actual stylesheets on every page.
     expect(css).toBeLessThan(15_000);

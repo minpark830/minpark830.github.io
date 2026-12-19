@@ -174,10 +174,10 @@ test('with WebGL, the live board replaces the still and names its layers when ex
   await expect(page.getByRole('slider',{name:'Wave frame'})).toBeVisible();
 });
 
-test('turning the frame dial controls the display and pressing toggles playback', async ({page,isMobile}) => {
+test('turning the dial sets the speed and pressing changes mode', async ({page,isMobile}) => {
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/#board');
-  const dial=page.getByRole('button',{name:/Frame dial/});
+  const dial=page.getByRole('button',{name:/Mode and speed dial/});
   const frame=page.locator('#phase');
   const viewer=page.locator('.board');
   await expect(dial).toBeEnabled();
@@ -199,26 +199,59 @@ test('turning the frame dial controls the display and pressing toggles playback'
     await page.mouse.move(x+r,y,{steps:5});
     await page.mouse.up();
   }
-  await expect(frame).toHaveValue('32');
-  await expect(page.locator('#lit')).toHaveText('74');
+  const mode=page.getByRole('combobox',{name:'Display mode'});
+  const speed=page.getByRole('combobox',{name:'Animation speed'});
+  await expect(speed).toHaveValue('10'); // 1× + 6 × 0.25×
+  await expect(mode).toHaveValue('Wave');
   await expect(viewer).toHaveAttribute('data-live','');
-  await expect(page.locator('#play')).toHaveAccessibleName('Play wave');
-  await expect(viewer.locator('a')).toHaveAttribute('href',/frame=32/);
+  await expect(page.locator('#play')).toHaveAccessibleName('Pause wave');
+  await expect(frame).not.toHaveValue('26');
   await dial.press('ArrowLeft');
-  await expect(frame).toHaveValue('31');
+  await expect(speed).toHaveValue('9');
   if(isMobile) await dial.tap();
   else await dial.click();
-  await expect(page.locator('#play')).toHaveAccessibleName('Pause wave');
-  await expect(frame).not.toHaveValue('31');
-  await dial.press('ArrowUp');
-  await expect(page.locator('#play')).toHaveAccessibleName('Play wave');
-  await frame.press('End');
-  await dial.press('ArrowRight');
-  await expect(frame).toHaveValue('0');
+  await expect(mode).toHaveValue('Ripple');
+  await expect(speed).toHaveValue('9');
+  await expect(page.locator('#play')).toHaveAccessibleName('Pause ripple');
+  await speed.selectOption('0');
+  await expect(page.locator('#play')).toHaveAccessibleName('Play ripple');
+  for(const name of ['Comets','Rain','Aurora','Marquee','Wave']) {
+    await dial.press('Enter');
+    await expect(mode).toHaveValue(name);
+    await expect(frame).toHaveValue('0');
+  }
   await dial.press('ArrowDown');
-  await expect(frame).toHaveValue('63');
+  await expect(speed).toHaveValue('0');
+  await dial.press('ArrowUp');
+  await expect(speed).toHaveValue('1');
+  await expect(frame).not.toHaveValue('0');
+  await speed.selectOption('12');
+  await dial.press('ArrowRight');
+  await expect(speed).toHaveValue('12');
   await viewer.getByRole('radio',{name:'PCB'}).check();
   await expect(dial).toBeHidden();
+});
+
+test('the dial can animate the 2D case without WebGL and share a paused pattern',async ({page})=>{
+  await page.route('**/spectra.mesh*',route=>route.abort());
+  await page.goto('/#board');
+  const dial=page.getByRole('button',{name:/Mode and speed dial/});
+  await dial.press('Enter');
+  const face=page.locator('canvas.case');
+  await expect(face).toBeVisible();
+  await page.locator('#speed').selectOption('0');
+  const image=()=>face.evaluate((el:HTMLCanvasElement)=>el.toDataURL());
+  const first=await image();
+  await dial.press('Space');
+  await expect(page.locator('#mode')).toHaveValue('Comets');
+  expect((await image())!==first).toBe(true);
+  await page.locator('#phase').press('End');
+  const lit=await page.locator('#lit').textContent();
+  await page.getByRole('link',{name:/view PCB design/i}).click();
+  await expect(page.locator('#pattern')).toHaveText('Comets frame');
+  await expect(page.locator('#frame')).toHaveValue('63');
+  await expect(page.locator('#count')).toHaveText(lit!);
+  await expect(page.locator('#speed')).toHaveValue('0');
 });
 
 test('the direct stack link opens an exploded board on the Spectra page', async ({page}) => {

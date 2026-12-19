@@ -23,10 +23,16 @@ const work = mkdtempSync(join(tmpdir(), 'board-stills-'));
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 // a 600 x 420 stage at twice the pixel density gives 1200 x 840 images
 const page = await browser.newPage({ viewport: { width: 1180, height: 900 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+page.on('console', msg => {
+  if (msg.type()==='warning' || msg.type()==='error') console.warn(msg.text());
+});
 await page.goto(url, { waitUntil: 'networkidle' });
 await page.addStyleTag({ content: 'html, body { background: transparent !important; } .stage {background:none !important;aspect-ratio:10/7 !important;} .stage::after,.stage::before,.reset,.hint,.rail { visibility: hidden !important; } .board { width: 600px !important; max-width: none !important; }' });
 await page.locator('.board').hover();
-await page.waitForSelector('.board[data-live]');
+await page.waitForSelector('.board[data-live], .board[data-unavailable]');
+if (await page.locator('.board[data-unavailable]').count()) {
+  throw new Error('Spectra could not start WebGL. Check the browser warnings above.');
+}
 const stage = page.locator('.stage');
 
 const shots = [];

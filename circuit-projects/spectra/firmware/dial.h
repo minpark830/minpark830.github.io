@@ -1,18 +1,18 @@
 #pragma once
 #include <stdbool.h>
-#include <stdint.h>
+#include "animations.h"
 
 // SW1 closes to ground. GPIO readback, low bits first: GP0 B, GP1 A, GP2 push.
-enum { BUTTON = 4, FRAME_US = 90000, DEBOUNCE_US = 15000 };
+enum { BUTTON = 4, DEBOUNCE_US = 15000 };
 typedef struct {
-    unsigned frame, previous;
+    unsigned mode, speed, frame, previous;
     int quarters;
-    bool raw_down, down, playing;
+    bool raw_down, down;
     uint32_t edge_us, frame_us;
 } Dial;
 
-static Dial dial_init(unsigned pins) {
-    return (Dial){ .frame=26, .previous=pins & 3u };
+static Dial dial_init(unsigned pins, uint32_t now) {
+    return (Dial){ .frame=26, .speed=4, .previous=pins & 3u, .frame_us=now };
 }
 
 // Call frequently even when the animation is paused. Subtraction of unsigned
@@ -26,7 +26,8 @@ static void dial_sample(Dial *d, unsigned pins, uint32_t now) {
     if (pressed != d->down && now - d->edge_us >= DEBOUNCE_US) {
         d->down = pressed;
         if (pressed) {
-            d->playing = !d->playing;
+            d->mode = (d->mode + 1) % MODE_COUNT;
+            d->frame = 0;
             d->frame_us = now;
         }
     }
@@ -42,12 +43,17 @@ static void dial_sample(Dial *d, unsigned pins, uint32_t now) {
     else d->quarters += delta[4*d->previous + ab];
     d->previous = ab;
     if (d->quarters == 4 || d->quarters == -4) {
-        d->playing = false;
-        d->frame = (d->frame + (d->quarters > 0 ? 1 : 63)) % 64;
+        // One detent changes the playback rate by 0.25x. Clamp at
+        // both ends so a fast turn cannot wrap from full speed to stop.
+        unsigned old = d->speed;
+        if (d->quarters > 0 && old < MAX_SPEED) d->speed++;
+        if (d->quarters < 0 && old > 0) d->speed--;
+        if (!old) d->frame_us = now;
         d->quarters = 0;
     }
-    if (d->playing && now - d->frame_us >= FRAME_US) {
-        d->frame = (d->frame+1) % 64;
+    uint32_t period = interval_us[d->speed];
+    if (period && now - d->frame_us >= period) {
+        d->frame = (d->frame+1) % FRAME_COUNT;
         d->frame_us = now;
     }
 }

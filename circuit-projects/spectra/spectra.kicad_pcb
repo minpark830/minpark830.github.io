@@ -36912,7 +36912,7 @@
 			)
 		)
 	)
-	(gr_text "FRAME  /  PRESS"
+	(gr_text "SPEED  /  MODE"
 		(at 43.5 85 0)
 		(layer "F.SilkS")
 		(uuid "563c80bb-9de4-54b2-8955-ec230116f1d3")

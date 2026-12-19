@@ -1286,6 +1286,6 @@
 (label "GND" (at 563.88 128.27 0) (effects (font (size 0.94 0.94)) (justify left bottom)) (uuid "612e9dbb-19ce-597a-a854-c0526a0453f8"))
 (label "GND" (at 563.88 125.73 0) (effects (font (size 0.94 0.94)) (justify left bottom)) (uuid "87f1ba7b-3c07-5bb6-bdb8-8cbd60f260d8"))
 (label "GND" (at 563.88 123.19 0) (effects (font (size 0.94 0.94)) (justify left bottom)) (uuid "209b2d09-c6f4-5ed6-8085-221656dc1e54"))
-(text "04   Turn for one frame per detent. Press to toggle playback." (at 476 100 0) (effects (font (size 1.45 1.45)) (justify left)) (uuid "1a0cfb98-b389-5b1c-9997-b56afbffd27e"))
+(text "04   Turn for speed (0 to 3x). Press to cycle display modes." (at 476 100 0) (effects (font (size 1.45 1.45)) (justify left)) (uuid "1a0cfb98-b389-5b1c-9997-b56afbffd27e"))
 (text "GP1 = A, GP0 = B, GP2 = push. Enable internal pull-ups to 3V3." (at 476 106 0) (effects (font (size 1.45 1.45)) (justify left)) (uuid "db5e04ba-acb8-577f-a528-2ff7273f9c40"))
 (sheet_instances (path "/" (page "1"))) (embedded_fonts no))
