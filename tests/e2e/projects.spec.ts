@@ -126,9 +126,12 @@ test('with WebGL, the live board replaces the still and names its layers when ex
   const webgl = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
   test.skip(!webgl, 'this browser has no WebGL 2');
   const viewer = page.getByRole('group', { name: 'PCB render view' });
-  // A desktop starts the live board on load; a phone waits until the visitor picks a view.
-  if (!isMobile) await expect(viewer).toHaveAttribute('data-live', '');
-  else await expect(viewer).not.toHaveAttribute('data-live', '');
+  // A desktop responds to hover. A phone can begin by picking a view.
+  await expect(viewer).not.toHaveAttribute('data-live', '');
+  if (!isMobile) {
+    await viewer.hover();
+    await expect(viewer).toHaveAttribute('data-live', '');
+  }
 
   await viewer.getByRole('radio', { name: 'Exploded' }).check();
   await expect(viewer).toHaveAttribute('data-live', '');

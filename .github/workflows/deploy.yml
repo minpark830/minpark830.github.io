@@ -48,14 +48,15 @@ jobs:
       - name: Check links, metadata, and sizes in the build
         run: npm run test:dist
 
+      # Measure cold page loads before launching the software WebGL browser suite.
+      - name: Lighthouse budgets
+        run: npm run lhci
+
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
       - name: End-to-end and accessibility tests
         run: npm run test:e2e
-
-      - name: Lighthouse budgets
-        run: npm run lhci
 
       - name: Keep the test reports
         if: ${{ failure() }}

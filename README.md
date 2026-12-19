@@ -109,8 +109,7 @@ separately.
   live with WebGL 2 from its KiCad file. The wave control uses the same synthetic frames as the RP2040 firmware. Visitors can drag it, and the
   Exploded view lifts its copper, silkscreen, and parts apart with each layer
   named. A still image photographed from the same renderer shows first, and it
-  stays in place in browsers without WebGL. On phones the live board starts
-  only when the visitor touches it, changes the wave or picks a view. See [the board notes](circuit-projects/spectra/README.md) for verification and limitations.
+  stays in place in browsers without WebGL. The live board starts on hover, keyboard focus, touch or wave input. See [the board notes](circuit-projects/spectra/README.md) for verification and limitations.
 - One typeface, Archivo, with weight and width axes. The name and section
   headings are set wide; text stays at normal width.
 - The interface uses paper, ink and solder mask green with an orange accent.

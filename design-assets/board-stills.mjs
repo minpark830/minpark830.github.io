@@ -25,6 +25,7 @@ const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--ena
 const page = await browser.newPage({ viewport: { width: 1180, height: 900 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
 await page.goto(url, { waitUntil: 'networkidle' });
 await page.addStyleTag({ content: 'html, body { background: transparent !important; } .stage {background:none !important;aspect-ratio:10/7 !important;} .stage::after,.stage::before,.reset,.hint,.layer { display: none !important; } .board { width: 600px !important; max-width: none !important; }' });
+await page.locator('.board').hover();
 await page.waitForSelector('.board[data-live]');
 const stage = page.locator('.stage');
 

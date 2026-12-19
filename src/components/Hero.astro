@@ -57,7 +57,7 @@ const initial = 26;
       <label for="phase">Wave</label>
       <input type="range" disabled id="phase" min="0" max="63" step="1" value={initial} aria-label="Wave frame"/>
       <span class="spark" aria-hidden="true">{spectrum(initial).map(h=><i style={`height:${h*12.5}%`}/>)}</span>
-      <span><output for="phase" id="lit">{litCount(initial)}</output> / 128 lit</span>
+      <span><output for="phase" id="lit" aria-live="off">{litCount(initial)}</output> / 128 lit</span>
     </div>
   </div>
 </section>
@@ -124,6 +124,10 @@ const initial = 26;
   .board:not([data-live]):has(input[value="layers"]:checked) .exploded { display:block; }
   .board[data-live] canvas { visibility:visible; }
   .hint,.reset { display:none; position:absolute; bottom:12px; color:var(--fg-2); background:var(--bg); }
+  .board:not([data-live]) .hint { display:block; font-size:0; }
+  .board:not([data-live]) .hint::before { content:'Touch for 3D'; font-size:11px; }
+  @media(hover:hover) { .board:not([data-live]) .hint::before { content:'Hover for 3D'; } }
+  .board[data-unavailable] .hint { visibility:hidden; }
   .board[data-live] :is(.hint,.reset) { display:grid; place-items:center; }
   .hint { left:14px; font:12px var(--font-mono); padding:4px; pointer-events:none; }
   .reset { right:14px; width:34px; height:34px; border:1px solid var(--rule); border-radius:50%; cursor:pointer; }
@@ -213,7 +217,7 @@ const initial = 26;
   new IntersectionObserver(([e]) => { if (!e?.isIntersecting && timer) toggle(); }).observe(play);
   document.addEventListener('visibilitychange', () => { if (document.hidden && timer) toggle(); });
 
-  // Keep the static render until touch on small devices.
+  // Paint the real board immediately. Only spend GPU time on interested visitors.
   const root = document.querySelector<HTMLElement>('.board[data-mesh]')!;
   let started = false;
   const start = () => {
@@ -221,12 +225,14 @@ const initial = 26;
     started = true;
     import('../scripts/board3d').then((m) => m.mountBoard(root)).catch(() => {
       // Both views still work with CSS alone.
+    }).finally(() => {
+      if (!root.hasAttribute('data-live')) root.dataset['unavailable'] = '';
     });
   };
   root.addEventListener('pointerdown', start, { once:true });
   root.addEventListener('change', start, { once:true });
+  root.addEventListener('focusin', start, { once:true });
   if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    if (document.readyState === 'complete') start();
-    else window.addEventListener('load', start, { once:true });
+    root.addEventListener('pointerenter', start, { once:true });
   }
 </script>

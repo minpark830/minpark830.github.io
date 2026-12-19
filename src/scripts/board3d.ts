@@ -353,17 +353,16 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
     gl!.bindVertexArray(vao);
     gl!.drawElements(gl!.TRIANGLES, mesh.indices.length, gl!.UNSIGNED_INT, 0);
 
-    placeLabels(ease);
+
   }
 
   /** Keep labels outside the component stack. */
-  function placeLabels(ease: number): void {
-    const show = ease > 0.6;
+  function placeLabels(show: boolean): void {
     for (const el of labels) {
       el.toggleAttribute('data-shown', show);
       if (!show) continue;
       const layer = Number(el.dataset['layer']);
-      const z = (layer === 5 ? 4 : layer === 0 ? -THICKNESS : 0) + LIFT[layer]! * ease;
+      const z = (layer === 5 ? 4 : layer === 0 ? -THICKNESS : 0) + LIFT[layer]!;
       // Keep a stable label rail while the board rotates.
       el.style.right = '1%';
       el.style.top = (50 - z * .39) + '%';
@@ -455,6 +454,7 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
   const choose = () => {
     last = performance.now();
     view.target = radios.find((r) => r.checked)?.value === 'layers' ? 1 : 0;
+    placeLabels(view.target === 1);
     wake();
   };
   radios.forEach((r) => r.addEventListener('change', () => {
