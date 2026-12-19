@@ -22,7 +22,7 @@ export const site = {
 
 
 /** Project filters and the skills that each role's work demonstrates. */
-export const roleIds = ['electrical', 'hardware', 'embedded', 'software', 'ml', 'ai-systems', 'controls', 'robotics'] as const;
+export const roleIds = ['electrical', 'hardware', 'embedded', 'software', 'ml', 'ai-systems', 'controls', 'robotics', 'ml-research', 'ml-engineering', 'quant', 'fpga'] as const;
 type Role = (typeof roleIds)[number];
 
 interface RoleProfile {
@@ -32,6 +32,26 @@ interface RoleProfile {
 }
 
 export const roles: Record<Role, RoleProfile> = {
+  'ml-research': {
+    label: 'ML research',
+    skills: 'Feature ablation, temporal splits, per-class recall, confidence and log loss',
+    evidence: { label: 'Sensor drift study', href: '/lab/drift/' },
+  },
+  'ml-engineering': {
+    label: 'ML engineering',
+    skills: 'Versioned model serving, inference parity, input validation, monitoring and retries',
+    evidence: { label: 'Local inference API', href: '/lab/service/' },
+  },
+  quant: {
+    label: 'Quant research',
+    skills: 'Time series, variance forecasting, chronological backtests and block bootstrap',
+    evidence: { label: 'EUR/USD volatility forecast', href: '/lab/risk/' },
+  },
+  fpga: {
+    label: 'FPGA / ASIC',
+    skills: 'SystemVerilog, reference models, random stimulus, transition coverage and FPGA synthesis',
+    evidence: { label: 'Quadrature decoder', href: '/lab/decode/' },
+  },
   electrical: {
     label: 'Electrical',
     skills: 'Analog circuits, signal conditioning, power and EMC testing, LabVIEW test automation',
@@ -50,7 +70,7 @@ export const roles: Record<Role, RoleProfile> = {
   software: {
     label: 'Software',
     skills: 'C++, Python, TypeScript, REST APIs, WebSockets, automated tests, GitHub Actions',
-    evidence: { label: 'C++ and TypeScript motion planner', href: '/projects/motion/' },
+    evidence: { label: 'Retry-safe inference API', href: '/lab/service/' },
   },
   ml: {
     label: 'Machine learning',

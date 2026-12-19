@@ -4,7 +4,7 @@ Minwoo Park's portfolio, live at **https://minpark830.github.io**.
 
 A static site built with [Astro](https://astro.build) and TypeScript. The home
 page opens on a live 3D render of one of the boards, drawn from its KiCad file,
-and lets visitors vary the load to see its ideal ADC output. The gallery starts with six selected projects. Search matches titles, descriptions and skills, and role filters can be shared by URL.
+with six animations and a knob for mode and speed. The gallery starts with six selected projects. Search matches titles, descriptions and skills, and role filters can be shared by URL.
 Four robotics write-ups run browser simulations checked against C++ implementations of a quadrotor
 flight controller, robot arm inverse kinematics, a self-balancing robot with LQR,
 and an EKF-SLAM rover. A motion planner
@@ -13,10 +13,18 @@ project write-ups go deeper than the cards. Every change is type-checked, unit-t
 real browser for accessibility and behavior, and held to Lighthouse budgets
 before GitHub Actions deploys it.
 
+## Engineering lab
+
+[Open the six experiments](https://minpark830.github.io/lab/) or [rebuild them](lab/README.md).
+The collection includes analog filtering, SystemVerilog verification, delayed robot localization,
+sensor drift, retry-safe inference and FX volatility forecasting. Read the [role research](lab/ROLES.md)
+and [workbook](lab/WORKBOOK.md) for the sources, exercises and remaining limitations.
+
 ## What is tested
 
 | Check | Tool | What it catches |
 | --- | --- | --- |
+| Engineering lab | Vitest, C++17, Python, Playwright | Live loopback HTTP retries, a filter sweep, latency simulation, saved metrics, trace controls and lab discovery |
 | Types | `astro check` | Type errors in pages, components, and scripts |
 | Robotics models | Vitest | Quadrotor: mixer limits, attitude error to 180°, every flight passes, upsets and wind fail as described. Arm: Jacobian against finite differences, damped least squares against the closed form over 1,000 targets, joint limits. Balancing robot: discretization, the Riccati equation and SciPy's gains, the push test. EKF-SLAM: 100-run Monte Carlo for accuracy and NEES consistency, loop closure, gating |
 | Robotics C++ | Vitest + g++ | Compiles `se3_control.hpp`, `arm_ik.hpp`, `lqr.hpp`, and `ekf_slam.hpp` with strict warnings and checks each against its browser model: motor thrusts on 400 states, joints on 300 targets, gains to nine digits, every SLAM association on replayed runs |
@@ -60,7 +68,7 @@ lighthouserc.json      Lighthouse assertions and budgets
 
 ## Run it
 
-Needs Node 22.23 or newer, and g++ for the parity test.
+Needs Node 22.23.4 or newer. Unit tests use a C++17 compiler and Python 3.10 or newer with SQLite.
 
 ```sh
 npm ci
@@ -91,8 +99,8 @@ npm run lhci                        # Lighthouse budgets
 - **The resume:** replace `public/assets/Minwoo_Park_Resume.pdf`. The address
   stays the same, so links already sent out keep working.
 - **A shareable filtered view:** `https://minpark830.github.io/?for=controls`
-  (or `embedded`, `electrical`, `hardware`, `software`, `ml`) opens the projects filtered to that
-  kind of role.
+  (or `embedded`, `electrical`, `hardware`, `software`, `ml`, `ml-engineering`,
+  `ml-research`, `ai-systems`, `robotics`, `fpga` or `quant`) filters the projects by role.
 
 ## Deploy
 

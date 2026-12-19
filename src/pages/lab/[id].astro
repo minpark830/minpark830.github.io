@@ -1,0 +1,112 @@
+---
+import Base from '../../layouts/Base.astro';
+import { sheetCount } from '../../lib/sheets';
+import { site } from '../../data/site';
+import { experiments, readTraces } from '../../data/experiments';
+import { chart } from '../../lib/trace';
+import '../../styles/lab.css';
+
+export function getStaticPaths() {
+  return experiments.map((item,index)=>({params:{id:item.id},props:{item,index}}));
+}
+const {item,index}=Astro.props;
+const runs=readTraces(item.id);
+const start=runs[0]!, graph=chart(start,item.steps);
+const next=experiments[(index+1)%experiments.length]!;
+const repo=site.repo+'/blob/main/lab/';
+const detail=item.id==='service' || item.id==='drift';
+---
+<Base title={item.title+' · Minwoo Park'} description={item.summary} sheet={{n:null,of:await sheetCount(),title:item.title}}>
+  <article class="wrap lab">
+    <div class="crumb"><a href="/lab/">← Engineering lab</a><span>0{index+1} / 06</span></div>
+    <p class="overline">{item.domain} · {item.tag}</p>
+    <h1>{item.title}</h1>
+    <p class="question">{item.question}</p>
+    <div class="bench">
+      <section class="scope" aria-label="Recorded experiment">
+        <fieldset id="options" disabled>
+          <legend>{item.control}</legend>
+          {runs.map((run,i)=><label><input type="radio" name="run" checked={i===0}/><span>{run.name}</span></label>)}
+        </fieldset>
+        <div class="axis"><span>{item.y}</span><span>{item.x} <b id="sample">{start.x[start.focus]}</b></span></div>
+        <div class="plot" id="plot" aria-hidden="true">
+          <div id="grid">{graph.ticks.map(t=><span style={'top:'+graph.y(t)+'%'}>{t}</span>)}</div>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none">
+            {[2,1,0].map(k=><path id={'line'+k} class={'pen'+k} d={graph.paths[k]} vector-effect="non-scaling-stroke"/>)}
+          </svg>
+          <div id="cursor" style={'left:'+graph.x(start.focus)+'%'}>
+            {start.y.map((row,k)=><i id={'dot'+k} class={'pen'+k} style={'top:'+graph.y(row[start.focus]!)+'%'}/>)}
+          </div>
+        </div>
+        <div class="extent"><span id="first">{start.x[0]}</span><span id="last">{start.x.at(-1)}</span></div>
+        <div class="series">
+          {item.labels.map((label,i)=>
+            <button disabled aria-pressed="true" class={'pen'+i} title={'Toggle '+label}>
+              <span>{label}</span><b id={'value'+i}>{Number(start.y[i]![start.focus]!.toFixed(2))}</b>
+            </button>)}
+        </div>
+        <div class="playbar">
+          <button type="button" id="replay" disabled>Play trace</button>
+          <input id="scrub" type="range" min="0" max={start.x.length-1} step="1" value={start.focus} disabled aria-label={'Inspect '+item.x}/>
+          <button type="button" id="reset-trace" disabled>Reset</button>
+        </div>
+        {detail && <p id="detail">{start.detail?.[start.focus] ?? 'Recall per class'}</p>}
+        {start.classes && <div class="recall">{start.classes.map((c,j)=><span>{c} <b id={'recall'+j}>{start.classRecall![start.focus]![j]}%</b></span>)}</div>}
+        <noscript>The initial trace is shown. Enable JavaScript to change cases or inspect samples.</noscript>
+      </section>
+      <aside class="reading" aria-label="Test results">
+        <h2>Results</h2>
+        <dl>{item.metrics.map((m,i)=><div><dt>{m}</dt><dd id={'metric'+i}>{start.stats[i]}</dd></div>)}</dl>
+        <p id="note" aria-live="polite">{item.notes[0]}</p>
+        <p class="guide">Drag the plot to read a sample. Select a series below the plot to hide it and rescale the chart.</p>
+        <div class="lab-links">
+          <a href={repo+item.source}>Source code ↗</a>
+          <a href={'/assets/lab/'+item.id+'.json'} download>Trace data ↓</a>
+        </div>
+      </aside>
+    </div>
+    <section class="report">
+      <div>
+        <h2>How it works</h2>
+        <p>{item.method}</p>
+        <p class="formula">{item.equation}</p>
+      </div>
+      <div>
+        <h2>What the test showed</h2>
+        <p>{item.test}</p>
+        {start.evaluation && <details class="yearly">
+          <summary>All 18 test years</summary>
+          <table>
+            <caption>Mean loss gap by year. Negative favors exponential weighting.</caption>
+            <thead><tr><th>Year</th><th>Forecasts</th><th>Gap</th></tr></thead>
+            <tbody>{start.evaluation.annual.map(d=><tr><th scope="row">{d.year}</th><td>{d.n}</td><td>{d.gap.toFixed(5)}</td></tr>)}</tbody>
+          </table>
+        </details>}
+      </div>
+      <div>
+        <h2>Limits</h2>
+        <p>{item.limit}</p>
+        {item.id==='risk' && <p class="citation">Data from the <a href="https://www.federalreserve.gov/releases/h10/hist/dat00_eu.htm">Federal Reserve Board’s H.10 series</a>, U.S. dollars per euro, 2000–25.</p>}
+        {['service','drift'].includes(item.id) && <p class="citation">Research use. Model trained on A. Vergara’s <a href="https://doi.org/10.24432/C5RP6W">Gas Sensor Array Drift Dataset</a> (UCI, 2012, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). The site presents derived results.</p>}
+      </div>
+      <div class="reproduce">
+        <h2>Reproduce the result</h2>
+        <p>Follow the <a href={repo+'README.md'}>setup guide</a>, then run this from the repository root.</p>
+        <code>{item.command}</code>
+        <div class="lab-links"><a href={repo+item.source}>{item.source.split('/')[1]} ↗</a>
+          {item.second && <a href={repo+item.second}>{item.second.split('/')[1]} ↗</a>}
+          <a href={item.link}>{item.related} →</a>
+        </div>
+      </div>
+    </section>
+    <details class="challenge">
+      <summary><span class="overline">Check your reasoning</span>{item.challenge}</summary>
+      <p>{item.answer}</p>
+    </details>
+    <div class="crumb"><a href="/lab/">All experiments</a><a href={'/lab/'+next.id+'/'}>Next · {next.title} →</a></div>
+  </article>
+<script type="application/json" id="runs" set:html={JSON.stringify({runs,steps:item.steps,notes:item.notes}).replaceAll('<','\\u003c')}></script>
+<script>
+  import '../../scripts/trace';
+</script>
+</Base>

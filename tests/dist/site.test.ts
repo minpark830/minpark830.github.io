@@ -44,6 +44,13 @@ describe('the built site', () => {
       '/404.html',
       '/hardware/circuit-lab/',
       '/hardware/spectra/',
+      '/lab/',
+      '/lab/decode/',
+      '/lab/drift/',
+      '/lab/line/',
+      '/lab/risk/',
+      '/lab/service/',
+      '/lab/tracking/',
       '/ml-field-guide/',
       '/ml/answer-abstention/',
       '/ml/attention-patching/',
@@ -145,7 +152,9 @@ describe('the built site', () => {
   it('keeps the code a visitor downloads small', () => {
     const gz = (f: string) => gzipSync(readFileSync(f)).length;
     const js = files.filter((f) => f.endsWith('.js')).reduce((n, f) => n + gz(f), 0);
-    const css = files.filter((f) => f.endsWith('.css')).reduce((n, f) => n + gz(f), 0);
+    const styles = files.filter((f) => f.endsWith('.css'));
+    const lab = styles.filter(f=>/[/\\]lab\./.test(f));
+    const css = styles.filter(f=>!lab.includes(f)).reduce((n, f) => n + gz(f), 0);
     const home = gz(join(DIST, 'index.html'));
     // Budgets in gzipped bytes. Raise them on purpose, not by accident.
     // Allow 2 KB more site-wide for the LED animations and on-demand 2D fallback.
@@ -154,6 +163,9 @@ describe('the built site', () => {
     // The two Spectra views now share a separate sheet for the 3D controls.
     // Limit the combined site CSS and the actual stylesheets on every page.
     expect(css).toBeLessThan(15_000);
+    // The seven lab routes share a dedicated stylesheet. Keep the existing
+    // limits on all other styles and on every individual page.
+    expect(lab.reduce((n,f)=>n+gz(f),0)).toBeLessThan(2_300);
     for (const [file,source] of html) {
       const sheets = new Set(attr(source,'href').filter(path=>path.endsWith('.css')));
       const bytes = [...sheets].reduce((sum,path)=>sum+gz(join(DIST,path)),0);

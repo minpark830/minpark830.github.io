@@ -1,0 +1,12 @@
+* Encoder input, nominal. 0.6 us glitch, then two 5 us pulses.
+Vdrive raw 0 PWL(0 0 1u 0 1.000001u 3.3 1.6u 3.3 1.600001u 0
++ 5u 0 5.000001u 3.3 10u 3.3 10.000001u 0
++ 15u 0 15.000001u 3.3 20u 3.3 20.000001u 0)
+R1 raw filtered 1k
+C1 filtered 0 1n  ; sweep
+.control
+tran 5n 24u 0 5n
+wrdata out.dat v(filtered)
+quit
+.endc
+.end

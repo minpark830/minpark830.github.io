@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-const pages = ['/', '/projects/swarm/', '/projects/fotomagic/', '/projects/servo/', '/projects/motion/', '/projects/quadrotor/', '/projects/arm-ik/', '/projects/balance-lqr/', '/projects/ekf-slam/', '/ml/demand-forecast/', '/ml/evidence-search/', '/ml/exact-decoding/', '/ml/attention-patching/', '/ml/answer-abstention/', '/ml/from-scratch/', '/hardware/circuit-lab/', '/hardware/spectra/', '/robotics/warehouse/', '/no-such-page/'];
+const pages = ['/', '/lab/', '/lab/line/', '/lab/decode/', '/lab/tracking/', '/lab/drift/', '/lab/service/', '/lab/risk/', '/projects/swarm/', '/projects/fotomagic/', '/projects/servo/', '/projects/motion/', '/projects/quadrotor/', '/projects/arm-ik/', '/projects/balance-lqr/', '/projects/ekf-slam/', '/ml/demand-forecast/', '/ml/evidence-search/', '/ml/exact-decoding/', '/ml/attention-patching/', '/ml/answer-abstention/', '/ml/from-scratch/', '/hardware/circuit-lab/', '/hardware/spectra/', '/robotics/warehouse/', '/no-such-page/'];
 
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`${scheme} theme`, () => {

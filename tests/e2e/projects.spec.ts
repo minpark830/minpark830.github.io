@@ -10,13 +10,13 @@ test('choosing a role filters the projects and updates the address', async ({ pa
 
   await filter.getByRole('radio', { name: /Controls/ }).check();
   await expect(page).toHaveURL(/\?for=controls$/);
-  await expect(visibleCards(page)).toHaveCount(10);
-  await expect(page.locator('#role-note')).toContainText('Showing 10 projects for controls roles.');
+  await expect(visibleCards(page)).toHaveCount(11);
+  await expect(page.locator('#role-note')).toContainText('Showing 11 projects for controls roles.');
   await expect(page.locator('#browse-all')).toBeHidden();
 
   await filter.getByRole('radio', { name: /All roles/ }).check();
   await expect(page).toHaveURL(/\?for=all$/);
-  await expect(visibleCards(page)).toHaveCount(32);
+  await expect(visibleCards(page)).toHaveCount(38);
   await filter.getByRole('radio', { name: 'Featured' }).check();
   await expect(page).toHaveURL(/\/$/);
   await expect(visibleCards(page)).toHaveCount(6);
@@ -25,7 +25,7 @@ test('choosing a role filters the projects and updates the address', async ({ pa
 test('a link with ?for= opens the page already filtered', async ({ page }) => {
   await page.goto('/?for=electrical');
   await expect(page.getByRole('radio', { name: /Electrical/ })).toBeChecked();
-  await expect(visibleCards(page)).toHaveCount(12);
+  await expect(visibleCards(page)).toHaveCount(14);
   await expect(page.locator('#project-dac')).toBeVisible();
 });
 
@@ -275,14 +275,14 @@ test('a project search works across all roles and survives a reload', async ({ p
   await search.fill('no matching skill');
   await expect(visibleCards(page)).toHaveCount(0);
   await page.getByRole('button', { name: 'clear filters' }).click();
-  await expect(visibleCards(page)).toHaveCount(32);
+  await expect(visibleCards(page)).toHaveCount(38);
   await expect(search).toBeFocused();
 });
 
 test('show all reveals the rest of the collection and bookmarks open hidden projects', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'View all 32 projects' }).click();
-  await expect(visibleCards(page)).toHaveCount(32);
+  await page.getByRole('button', { name: 'View all 38 projects' }).click();
+  await expect(visibleCards(page)).toHaveCount(38);
   await page.goto('/#project-ekf-slam');
   await expect(page.locator('#project-ekf-slam')).toBeInViewport();
   await expect(page.getByRole('radio', { name: /All roles/ })).toBeChecked();

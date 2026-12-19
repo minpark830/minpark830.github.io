@@ -1,0 +1,94 @@
+/* Shared only by the experiment collection. */
+.lab {
+  --green:#65ebaa;
+  --amber:#ffb668;
+  --violet:#bca6ff;
+  padding-bottom:40px;
+  .crumb,.axis,.extent,.playbar,.lab-links,.reading dl div {display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .crumb,.lab-links {flex-wrap:wrap;font-size:15px;font-weight:600}
+  .crumb {padding-block:28px;color:var(--fg-2)}
+  .crumb a,.lab-links a,.catalog a {text-decoration:none}
+  .crumb a:hover,.lab-links a:hover,.catalog a:hover h2 {text-decoration:underline}
+  .overline {display:block;font:600 13px/1.5 var(--font-mono);color:var(--sel);letter-spacing:.04em;margin:16px 0 10px}
+  h1,h2,p {margin:0}
+  h1 {font-size:clamp(36px,5.6vw,74px);line-height:1.04;letter-spacing:-.058em}
+  h2 {font-size:clamp(22px,2.1vw,27px);letter-spacing:-.035em;line-height:1.17}
+  p {color:var(--fg-2);line-height:1.58;margin-top:12px}
+  .question {font-size:clamp(18px,2vw,23px);max-width:62ch;line-height:1.38;margin:16px 0 34px;letter-spacing:-.015em}
+  .catalog,.report,.bench {display:grid;gap:clamp(24px,3.4vw,50px);grid-template-columns:repeat(2,minmax(0,1fr))}
+  .catalog {grid-template-columns:repeat(3,minmax(0,1fr));gap:42px 24px;margin-bottom:24px}
+  .catalog a {display:block;color:inherit}
+  .catalog img {width:100%;height:auto;display:block;border-radius:12px}
+  .catalog .overline {letter-spacing:0;font-size:12px}
+  .bench {grid-template-columns:minmax(0,2fr) minmax(280px,1fr);align-items:start}
+  .scope {min-width:0;background:#0c191b;color:#e4f2ee;border-radius:16px;padding:clamp(16px,2.1vw,28px);font:14px/1.45 var(--font-mono);color-scheme:dark}
+  .scope :focus-visible,.scope label:has(:focus-visible) {outline:2px solid white;outline-offset:3px}
+  .scope fieldset {min-width:0;padding:0;margin:0;border:0;display:flex;flex-wrap:wrap;gap:6px}
+  .scope legend {padding:0;margin:0 0 8px;color:#b3c7c4}
+  .scope label {position:relative}
+  .scope label input {position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+  .scope label span,.scope button {display:block;color:#edf7f5;background:#1b3033;padding:8px 13px;border-radius:7px;border:1px solid #435e5f;font:600 14px/1.35 var(--font-sans);cursor:pointer}
+  .scope label:has(:checked) span,#replay {background:var(--green);border-color:var(--green);color:#0c191b}
+  .scope button:hover,.scope label:hover span {border-color:#fff}
+  .axis,.extent,.guide {font-size:13px}
+  .axis,.extent {color:#c2d3d1;margin:27px 0 20px;flex-wrap:wrap;gap:5px}
+  .axis b {color:#fff}
+  .plot {height:clamp(175px,22vw,274px);margin:0 6px 0 39px;position:relative;cursor:crosshair;touch-action:pan-y;background:linear-gradient(to right,#233b3d 1px,transparent 1px) 0 0/10% 100%;user-select:none}
+  #grid span {border-top:1px solid #30484a;position:absolute;left:0;right:0;line-height:0;text-indent:-38px;font-size:12px;color:#c4d4d1}
+  .plot svg {position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .pen0 {--ink:var(--green)}
+  .pen1 {--ink:var(--amber)}
+  .pen2 {--ink:var(--violet)}
+  .plot path {stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round}
+  .plot .pen1 {stroke-dasharray:8 3}
+  .plot .pen2 {stroke-dasharray:3 3}
+  #cursor {position:absolute;top:0;bottom:0;width:1px;background:#efffffc9}
+  #cursor i {position:absolute;width:10px;height:10px;border-radius:50%;background:var(--ink);border:1px solid #0c191b;transform:translate(-50%,-50%)}
+  .extent {margin:14px 0 18px 39px}
+  .series,.recall {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .series button {display:flex;flex-direction:column;justify-content:space-between;text-align:left;gap:5px;font-weight:500;padding:9px}
+  .series b {font:600 18px var(--font-mono);color:var(--ink)}
+  .series span::before {content:'';display:inline-block;width:14px;vertical-align:middle;border-top:2px solid var(--ink);margin-right:6px}
+  .series .pen1 span::before {border-top-style:dashed}
+  .series .pen2 span::before {border-top-style:dotted}
+  .series [aria-pressed=false] {background:transparent;text-decoration:line-through}
+  .playbar {margin-top:18px;gap:10px}
+  #replay {min-width:94px}
+  #scrub {min-width:0;flex:1;height:32px;accent-color:var(--green);cursor:ew-resize}
+  #detail,.recall {color:#c4d8d6;font-size:13px;margin-top:16px}
+  .recall b {display:block;color:#fff}
+  .reading {padding-top:6px}
+  .reading dl {margin:14px 0 22px}
+  .reading dl div {border-bottom:1px solid var(--rule);padding:13px 0}
+  .reading dt {font-size:15px;color:var(--fg-2)}
+  .reading dd {margin:0;white-space:nowrap;font:600 clamp(19px,1.9vw,24px)/1.2 var(--font-mono);letter-spacing:-.05em}
+  .reading .guide,.citation {font-size:14px;color:var(--fg-3)}
+  .lab-links {margin-top:18px;justify-content:flex-start;gap:10px 17px}
+  .report {border-top:1px solid var(--rule);padding-block:36px;margin-top:40px}
+  .formula,.reproduce code {display:block;font:14px/1.55 var(--font-mono);color:var(--fg);padding:15px 17px;background:var(--bg-2);border-radius:8px;margin-top:16px;overflow-wrap:anywhere}
+  .challenge {border-block:1px solid var(--rule);padding:22px 0}
+  .challenge summary {font-size:20px;font-weight:600;line-height:1.35;display:block}
+  .challenge .overline {margin:0 0 6px}
+  .challenge summary::after {content:' ＋';color:var(--sel)}
+  .challenge[open] summary::after {content:' −'}
+  .challenge p {max-width:78ch}
+  summary {cursor:pointer}
+  .yearly {margin-top:14px}
+  table {width:100%;text-align:right;font:14px/1.8 var(--font-mono)}
+  caption {text-align:left;font:14px/1.5 var(--font-sans);padding:10px 0}
+  @media(max-width:900px) {
+    .bench {grid-template-columns:minmax(0,1fr)}
+    .catalog {grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media(max-width:640px) {
+    .report,.catalog {grid-template-columns:minmax(0,1fr)}
+    .scope {margin:0 -6px;padding:14px}
+    .crumb {padding:20px 0}
+    .scope label span,.scope button {font-size:13px;padding:8px}
+    .series button,.recall,.axis,.extent {font-size:12px}
+    .series button {padding:7px 5px;overflow-wrap:anywhere}
+    .series b {font-size:15px}
+    .scope #replay {min-width:78px}
+    .recall {grid-template-columns:1fr 1fr}
+  }
+}

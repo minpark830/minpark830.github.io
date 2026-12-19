@@ -13,3 +13,8 @@ export const figureIds = [
 ] as const;
 
 export type FigureId = (typeof figureIds)[number];
+
+/** Initially hidden diagrams can load as standalone images on the homepage. */
+export const previewIds: FigureId[] = [
+  'underwater-chain', 'riscv-pipeline', 'ohm-path', 'motion-profile', 'fotomagic-arch',
+];

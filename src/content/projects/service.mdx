@@ -1,0 +1,21 @@
+---
+title: Retry-safe inference API
+when: Dec 2026 · Experiment
+order: 8
+placement: card
+roles: [software, ml, ml-engineering, ai-systems]
+card:
+  - 48 concurrent requests with one key yielded one stored prediction. Replay rejections, retries and a server restart.
+stack: Python, REST API, SQL, SQLite, model serving
+media:
+  kind: image
+  src: /assets/lab/service.svg
+  width: 800
+  height: 450
+  alt: Cumulative prediction writes and duplicate requests
+  caption: Cumulative prediction writes and duplicate requests.
+links:
+  - label: Replay API requests
+    href: /lab/service/
+    primary: true
+---

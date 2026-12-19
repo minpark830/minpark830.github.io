@@ -3,7 +3,7 @@ import ProjectCard from './ProjectCard.astro';
 import { projects } from '../lib/sheets';
 import { roleIds, roles } from '../data/site';
 
-const picks = ['desk-dozer','pump-leakage','quadrotor','swarm','dac','model-atlas'];
+const picks = ['desk-dozer','pump-leakage','tracking','swarm','dac','model-atlas'];
 const all = (await projects()).filter((p) => p.data.placement !== 'unlisted');
 const rank = (id: string) => picks.includes(id) ? picks.indexOf(id) : picks.length;
 all.sort((a,b) => rank(a.id) - rank(b.id));
@@ -19,6 +19,7 @@ const choices = [
 <section class="wrap" id="projects" aria-labelledby="h-projects">
   <div class="heading">
     <h2 id="h-projects">Projects</h2>
+    <a href="/lab/">Engineering lab ↗</a>
     <input type="search" id="project-search" placeholder={`Search all ${all.length} projects`} aria-label="Search projects by title or skill" maxlength="100" hidden />
   </div>
   <fieldset class="filter no-print" id="role-filter" hidden>
@@ -60,7 +61,7 @@ const choices = [
   label:has(:checked) { background:var(--fg); border-color:var(--fg); color:var(--bg); }
   label:has(:focus-visible) { outline:2px solid var(--sel); outline-offset:2px; }
   .proj-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr)); gap:40px clamp(18px,2.2vw,32px); margin-top:32px; }
-  /* Avoid the 32-card layout before the role filter mounts. */
+  /* Avoid the full gallery before the role filter mounts. */
   @media (scripting: enabled) {
     #role-filter[hidden] ~ #proj-grid :global(article:not([data-pick],:target)) { display:none; }
   }

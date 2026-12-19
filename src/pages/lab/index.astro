@@ -1,0 +1,27 @@
+---
+import Base from '../../layouts/Base.astro';
+import { sheetCount } from '../../lib/sheets';
+import { experiments } from '../../data/experiments';
+import { site } from '../../data/site';
+import '../../styles/lab.css';
+---
+<Base title="Engineering lab · Minwoo Park" description="Six reproducible engineering experiments with interactive traces, source code and failure cases, from encoder electronics to robot localization and model deployment." sheet={{n:null, of:await sheetCount(), title:'Engineering lab'}}>
+  <section class="wrap lab">
+    <div class="crumb"><a href="/#projects">← Portfolio</a><a href={site.repo+'/tree/main/lab'}>Source &amp; setup ↗</a></div>
+    <p class="overline">Six experiments · December 2026</p>
+    <h1>Engineering lab</h1>
+    <p class="question">What breaks when a signal is noisy, a reading arrives late or a model meets new data?</p>
+    <div class="catalog">
+      {experiments.map((item,i)=>
+        <a href={'/lab/'+item.id+'/'}>
+          <img src={'/assets/lab/'+item.id+'.svg'} alt="" width="800" height="450" loading={i<2?'eager':'lazy'}/>
+          <p class="overline">0{i+1} / {item.domain}</p>
+          <h2>{item.title} ↗</h2>
+          <p>{item.result}</p>
+        </a>
+      )}
+    </div>
+    <p class="citation">These AI-assisted experiments include source, recorded runs and tests. The hardware and robot studies use simulation. The HTTP service runs locally.</p>
+    <div class="crumb"><a href="/#projects">All projects</a><a href={site.repo+'/blob/main/lab/WORKBOOK.md'}>Experiment workbook ↗</a></div>
+  </section>
+</Base>

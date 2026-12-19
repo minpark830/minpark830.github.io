@@ -1,5 +1,6 @@
 ---
 import type { Project } from '../lib/sheets';
+import { previewIds } from './figures/ids';
 import Figure from './Figure.astro';
 import Video from './Video.astro';
 
@@ -20,7 +21,11 @@ const transitionName = sheet ? `media-${entry.id}` : undefined;
 
 <article class="proj" tabindex="-1" id={`project-${entry.id}`} data-roles={d.roles.join(' ')} data-pick={picked || undefined}>
   <div class="visual">
-    {d.media?.kind === 'figure' && (
+    {d.media?.kind === 'figure' && previewIds.includes(d.media.figure) ? (
+      <figure class="preview">
+        <img src={'/assets/figures/'+d.media.figure+'.svg'} width="440" height="200" alt={d.media.caption} loading="lazy" decoding="async" />
+      </figure>
+    ) : d.media?.kind === 'figure' && (
       <Figure figure={d.media.figure} label={label} caption={d.media.caption} captionId={`cap-${entry.id}`} transitionName={transitionName} />
     )}
     {d.media?.kind === 'image' && (
