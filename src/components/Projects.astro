@@ -64,12 +64,6 @@ const choices = [
   @media (scripting: enabled) {
     #role-filter[hidden] ~ #proj-grid :global(article:not([data-pick],:target)) { display:none; }
   }
-  @media screen {
-    #proj-grid :global(article:not(:target)) {
-      content-visibility:auto;
-      contain-intrinsic-block-size:auto 440px;
-    }
-  }
   #browse-all { cursor:pointer; display:flex; margin:40px auto 0; }
   @media(max-width:650px) {
     .choices { gap:6px; }

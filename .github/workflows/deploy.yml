@@ -61,6 +61,9 @@ jobs:
                   data = json.load(report)
               url = urllib.parse.urlparse(data['finalDisplayedUrl']).path
               audits = data['audits']
+              for check in data['categories']['accessibility']['auditRefs']:
+                  if audits[check['id']].get('score') == 0:
+                      print(url, 'Accessibility issue', check['id'])
               print(url, data['categories']['performance']['score'],
                     'LCP', audits['largest-contentful-paint']['displayValue'],
                     'TBT', audits['total-blocking-time']['displayValue'])
