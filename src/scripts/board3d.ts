@@ -9,7 +9,6 @@ import { spectrum } from '../lib/spectra';
  */
 
 type Vec3 = [number, number, number];
-type Mat4 = Float32Array;
 
 interface Mesh {
   positions: Int16Array;
@@ -56,29 +55,6 @@ function norm(v: Vec3): Vec3 {
   return [v[0] / n, v[1] / n, v[2] / n];
 }
 const lin = (hex: string) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
-
-function perspective(fovy: number, aspect: number, near: number, far: number): Mat4 {
-  const f = 1 / Math.tan(fovy / 2);
-  const m = new Float32Array(16);
-  m[0] = f / aspect; m[5] = f; m[10] = (far + near) / (near - far); m[11] = -1; m[14] = (2 * far * near) / (near - far);
-  return m;
-}
-function lookAt(eye: Vec3, at: Vec3, up: Vec3): Mat4 {
-  const z = norm([eye[0] - at[0], eye[1] - at[1], eye[2] - at[2]]);
-  const x = norm([up[1] * z[2] - up[2] * z[1], up[2] * z[0] - up[0] * z[2], up[0] * z[1] - up[1] * z[0]]);
-  const y: Vec3 = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
-  const d = (a: Vec3) => -(a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2]);
-  return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, d(x), d(y), d(z), 1]);
-}
-function mul(a: Mat4, b: Mat4): Mat4 {
-  const m = new Float32Array(16);
-  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
-    let s = 0;
-    for (let k = 0; k < 4; k++) s += (a[k * 4 + r] ?? 0) * (b[c * 4 + k] ?? 0);
-    m[c * 4 + r] = s;
-  }
-  return m;
-}
 
 async function loadMesh(url: string): Promise<Mesh> {
   const res = await fetch(url);
@@ -341,12 +317,24 @@ export async function mountBoard(root: HTMLElement): Promise<void> {
     for (const travel of [32,57,82]) z.push(z[3]!+travel*parts);
     const a = ((yaw + spread*10) * Math.PI) / 180;
     const p = (view.pitch * (1-.62*spread) * Math.PI) / 180;
-    const aspect = w/h;
     const dist = 430 + 145*spread;
     const box = bounds[focus] ?? [-mesh.w/2,mesh.w/2,-mesh.h/2,mesh.h/2,-3,11+z[6]!];
     const target: Vec3 = [(box[0]!+box[1]!)/2,(box[2]!+box[3]!)/2,(box[4]!+box[5]!)/2];
-    const eye: Vec3 = [target[0] + dist * Math.cos(p) * Math.cos(a), target[1] + dist * Math.cos(p) * Math.sin(a), target[2] + dist * Math.sin(p)];
-    const vp = mul(perspective((24 * Math.PI) / 180, aspect, 80, 1200), lookAt(eye, target, [0, 0, 1]));
+    // Direct column-major view projection. With Z up, the three basis rows
+    // are right, up and the axis toward the camera. The fit below supplies
+    // the field of view. The depth coefficients keep the 80…1200 clip range.
+    const c = Math.cos(a), s = Math.sin(a), cp = Math.cos(p), sp = Math.sin(p);
+    const eye: Vec3 = [target[0]+dist*cp*c, target[1]+dist*cp*s, target[2]+dist*sp];
+    const vp = new Float32Array(16);
+    const row = (i:number,x:number,y:number,z:number) => {
+      vp[i]=x; vp[i+4]=y; vp[i+8]=z;
+      vp[i+12]=-(x*eye[0]+y*eye[1]+z*eye[2]);
+    };
+    row(0,-s*h/w,c*h/w,0);
+    row(1,-sp*c,-sp*s,cp);
+    row(3,-cp*c,-cp*s,-sp);
+    for(let i=2;i<16;i+=4) vp[i]=vp[i+1]! * 8/7;
+    vp[14]=vp[14]! - 1200/7;
 
     // Fit the eight corners in clip space. Include the header pins, can tops,
     // and the increasing gap between the ground plane and components.
