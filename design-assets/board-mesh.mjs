@@ -6,18 +6,20 @@
  * Reads circuit-projects/<board>/<board>.kicad_pcb directly (no KiCad needed)
  * and writes public/assets/showcase/<board>.mesh: the outline, four copper
  * layers, pads, vias, and silkscreen exactly where the layout puts them, plus
- * simplified bodies for each package and a baked shadow map. The output is
+ * simplified package bodies, the two-piece enclosure and a baked shadow map. The output is
  * committed, so the site build does not run this script.
  *
  * File layout (little-endian, then gzipped):
- *   u32 magic 'PCB3', u32 vertex count, u32 index count, u32 map width, u32 map height
+ *   u32 magic 'PCB4', u32 vertex count, u32 index count, u32 map width, u32 map height
  *   f32 board width (mm), f32 board height (mm), f32 units per mm
  *   vertices: i16 x, i16 y, i16 z, u8 material | layer << 4, u8 occlusion
  *   indices:  u32 each
  *   plane masks follow the shadow map at 2x width and height (RGB = L4, L3, L2)
  *   shadow map: u8 key-light visibility, u8 sky visibility per texel
+ *   palette at end: 28 RGB triplets in linear light and 28 finish pairs, all f32
  */
 import sharp from 'sharp';
+import { enclosure } from './enclosure.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
@@ -361,6 +363,11 @@ for (const fp of all(board, 'footprint')) {
   else throw new Error(`No body for package ${pkg}`);
 }
 
+const originOf = pkg => place(all(board,'footprint').find(fp=>fp[1]==='Spectra:'+pkg),[0,0]);
+const bores = all(board,'gr_circle').filter(g=>layerOf(g)==='Edge.Cuts').map(g=>P(nums(g,'center')));
+enclosure({W,H,T,bores,usb:originOf('Pico'),power:originOf('Power'),
+  V,tri,quad,flat,band,prism,circle,roundRect,stroke,text,verts});
+
 // ---------- shadow map: where the parts shade the board, baked once ----------
 // Stamp short soft contact shadows and longer key-light shadows in local regions.
 const PX=4;
@@ -399,7 +406,7 @@ for (const [i,layer] of ['B.Cu','In2.Cu','In1.Cu'].entries()) {
 
 // ---------- write ----------
 const head = Buffer.alloc(32);
-head.write('PCB3', 0, 'latin1');
+head.write('PCB4', 0, 'latin1');
 head.writeUInt32LE(verts.length, 4);
 head.writeUInt32LE(indices.length, 8);
 head.writeUInt32LE(mapW, 12);
@@ -416,7 +423,37 @@ verts.forEach(([x, y, z, mat, layer, ao], k) => {
   vb.writeUInt8(Math.round(ao * 255), k * 8 + 7);
 });
 const ib = Buffer.from(new Uint32Array(indices).buffer);
-const raw = Buffer.concat([head, vb, ib, Buffer.from(map),fills]);
+/** sRGB colors and finish per material, in the order of MAT in board-mesh.mjs. */
+const MATERIALS = [
+  // [color, metal 0..1, shininess]
+  ['#786245', 0, 8], // FR-4 edge
+  ['#101b35', 0, 60], // solder mask
+  ['#264379', 0, 60], // copper under the mask
+  ['#192d51', 0, 60], // bottom copper, also under its mask
+  ['#e8c06a', 1, 80], // gold (ENIG) pads and pins
+  ['#f1f1ea', 0, 10], // silkscreen
+  ['#1c1d1f', 0, 30], // header plastic
+  ['#222426', 0, 22], // package bodies
+  ['#c9ced3', 1, 70], // tin terminations and leads
+  ['#b48d63', 0, 18], // ceramic capacitor
+  ['#0c0d0e', 0, 4], // drilled hole
+  ['#55595d', 0, 10], // pin-1 mark
+  ['#364358', 0, 36], // diffusers
+  ['#8190a0', 0, 15], // pixel body
+  ['#087e64', 0, 50], // Pico
+  ['#0674ba', 0, 26], // terminal block
+  // Enclosure bank. The base and lid reuse the four low material bits.
+  ['#323941',0,34], ['#07090c',0,8], ['#16191a',0,6],
+  ['#c9c9c5',0,78], ['#dadad8',1,92], ['#1a2024',0,14],
+  ['#0c121b',0,110], ['#ff5018',0,46], ['#ff7324',1,68],
+  ['#fcfcf0',0,10], ['#d0a662',1,72], ['#737b85',1,38],
+];
+
+const palette = new Float32Array([
+  ...MATERIALS.flatMap(([c])=> [1,3,5].map(i=>(parseInt(c.slice(i,i+2),16)/255)**2.2)),
+  ...MATERIALS.flatMap(([,m,s])=>[m,s]),
+]);
+const raw = Buffer.concat([head, vb, ib, Buffer.from(map),fills,Buffer.from(palette.buffer)]);
 const out = join(ROOT, 'public', 'assets', 'showcase', `${name}.mesh`);
 const packed = gzipSync(raw, { level: 9 });
 writeFileSync(out, packed);

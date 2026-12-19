@@ -30,7 +30,7 @@ await page.waitForSelector('.board[data-live]');
 const stage = page.locator('.stage');
 
 const shots = [];
-for (const [view, name] of [['Assembled', 'spectra-assembled'], ['Explode', 'spectra-stack']]) {
+for (const [view, name] of [['Case','spectra-case'], ['Open','spectra-open'], ['PCB', 'spectra-assembled'], ['Explode', 'spectra-stack']]) {
   await page.getByRole('radio', { name: view }).check();
   await page.waitForTimeout(600);
   const png = join(work, `${name}.png`);
@@ -52,5 +52,5 @@ if small:
 print(out, im.size)
 `;
 for (const [png, name] of shots) {
-  process.stdout.write(execFileSync('python3', ['-c', py, png, join(OUT, name), name === 'spectra-assembled' ? '1' : '0']));
+  process.stdout.write(execFileSync('python3', ['-c', py, png, join(OUT, name), ['spectra-assembled','spectra-case'].includes(name) ? '1' : '0']));
 }

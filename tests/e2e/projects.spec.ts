@@ -105,9 +105,15 @@ test('without WebGL, the board falls back to still renders that switch with the 
   await page.route('**/spectra.mesh*', (route) => route.abort());
   await page.goto('/');
   const viewer = page.getByRole('group', { name: 'PCB render view' });
-  const assembled = viewer.getByRole('radio', { name: 'Assembled' });
+  const assembled = viewer.getByRole('radio', { name: 'PCB' });
   const exploded = viewer.getByRole('radio', { name: 'Explode' });
 
+  const closed=viewer.getByRole('radio',{name:'Case'});
+  await expect(closed).toBeChecked();
+  await expect(viewer.getByRole('img',{name:/silver enclosure/})).toBeVisible();
+  await closed.press('ArrowRight');
+  await expect(viewer.getByRole('img',{name:/Open case/})).toBeVisible();
+  await viewer.getByRole('radio',{name:'Open'}).press('ArrowRight');
   await expect(assembled).toBeChecked();
   await expect(viewer.getByRole('img', { name: /Three-dimensional render/ })).toBeVisible();
   await assembled.focus();
@@ -133,6 +139,12 @@ test('with WebGL, the live board replaces the still and names its layers when ex
     await expect(viewer).toHaveAttribute('data-live', '');
   }
 
+  const closed=viewer.getByRole('radio',{name:'Case'});
+  await expect(closed).toBeChecked();
+  await viewer.getByRole('radio',{name:'Open'}).check();
+  await expect(viewer).toHaveAttribute('data-live','');
+  await expect(viewer.getByRole('img',{name:/Open case/})).toBeHidden();
+  await expect(page.locator('#phase')).toBeVisible();
   await viewer.getByRole('radio', { name: 'Explode' }).check();
   await expect(viewer).toHaveAttribute('data-live', '');
   await expect(viewer.getByRole('img', { name: /drawn live in 3D/ })).toBeVisible();
@@ -157,7 +169,7 @@ test('with WebGL, the live board replaces the still and names its layers when ex
   await expect(viewer).toHaveAttribute('data-focus','5');
   await groups.getByRole('button',{name:'Full stack'}).click();
   await expect(viewer).toHaveAttribute('data-focus','-1');
-  await viewer.getByRole('radio', { name: 'Assembled' }).check();
+  await viewer.getByRole('radio', { name: 'PCB' }).check();
   await expect(groups).toBeHidden();
   await expect(page.getByRole('slider',{name:'Wave frame'})).toBeVisible();
 });
@@ -167,6 +179,7 @@ test('the direct stack link opens an exploded board on the Spectra page', async 
   const viewer=page.getByRole('group',{name:'PCB render view'});
   await expect(viewer.getByRole('radio',{name:'Explode'})).toBeChecked();
   await expect(viewer.getByRole('button',{name:'L3 · 5 V'})).toBeVisible();
+  await expect(page.getByRole('link',{name:/Download case STEP/})).toHaveAttribute('href','/assets/hardware/spectra-enclosure.step');
   await expect(page.getByRole('link',{name:/Download design ZIP/})).toHaveAttribute('href','/assets/hardware/spectra-4layer.zip');
 });
 

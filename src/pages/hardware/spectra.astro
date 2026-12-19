@@ -10,7 +10,7 @@ const colors = ['#ff4928','#ff8934','#ffda58','#6cff88','#2fffc6','#36deff','#45
 const heights = spectrum(26);
 ---
 <Base title={`Spectra-128 | ${site.name}`}
-  description="Explore a four-layer, 128-pixel RGB board. Inspect the parallel RP2040 signals, trace a pixel through the firmware and download the KiCad design."
+  description="Open the Spectra-128 enclosure in 3D, explore its four-layer RGB board, and download the STEP and KiCad designs."
   ogType="article" sheet={{ n: null, of: 0, title: 'Spectra-128' }}>
   <article class="circuit-page wrap">
     <header class="circuit-hero circuit-split">
@@ -21,11 +21,12 @@ const heights = spectrum(26);
         <nav aria-label="Design files">
           <a class="btn" href="/assets/hardware/spectra-4layer.zip" download>Download design ZIP ↓</a>
           <a href="#stack">Explode in 3D ↓</a>
+          <a href="#enclosure">Case design ↓</a>
           <a href={src}>GitHub ↗</a>
         </nav>
       </div>
       <a href="#stack" aria-label="Inspect the four-layer assembly">
-        <img src="/assets/showcase/spectra-assembled.webp" width="1200" height="840" alt="Spectra-128 assembly with a Pico, four capacitors and a simulated wave across the RGB display"/>
+        <img src="/assets/showcase/spectra-case.webp" width="1200" height="840" alt="Spectra-128 enclosure concept with a smoked lens, silver lid and orange frame indicator"/>
       </a>
     </header>
     <dl class="circuit-facts">
@@ -33,6 +34,20 @@ const heights = spectrum(26);
       <div><dt>PCB outline</dt><dd>207 × 94 mm</dd></div>
       <div><dt>Parallel data lanes</dt><dd>8</dd></div>
     </dl>
+    <section class="circuit-project circuit-split" id="enclosure" aria-labelledby="case-title">
+      <div class="circuit-heading">
+        <h2 id="case-title">Inside the case</h2>
+        <p>The smoked window sits above all 128 LEDs. Four posts line up with the PCB mounting holes, including the offset hole beside the Pico. USB plugs in at the front and the 5 V supply connects at the back.</p>
+        <p>The silver lid clears the tallest modeled capacitor by 1.39 mm. The orange dial follows the wave slider in the 3D demo. The current board has no rotary encoder.</p>
+        <a class="btn" href="/assets/hardware/spectra-enclosure.step" download>Download case STEP ↓</a>
+      </div>
+      <div class="circuit-board">
+        <figure>
+          <a href="/#board"><img src="/assets/showcase/spectra-open.webp" width="1200" height="840" loading="lazy" alt="See the interactive model of the lid, illuminated board and vented tray"/></a>
+          <figcaption>217 × 104 × 29.6 mm including the feet and dial. The 11-part CAD model is for fit review. Lid retention, cable fit and cooling still need physical testing.</figcaption>
+        </figure>
+      </div>
+    </section>
     <section class="circuit-project" aria-labelledby="trace">
       <header class="circuit-heading">
         <h2 id="trace">Follow one pixel</h2>

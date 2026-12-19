@@ -106,7 +106,7 @@ separately.
 ## Design notes
 
 - The home page opens on Spectra-128, a four-layer RGB display design drawn
-  live with WebGL 2 from its KiCad file. The wave control uses the same synthetic frames as the RP2040 firmware. Choose **Explode** to separate the four copper layers and three groups of parts. Drag to rotate, adjust the two sliders independently or select any group to see it on its own. [Open the stack directly](https://minpark830.github.io/hardware/spectra/#stack).
+  live with WebGL 2 from its KiCad file. In **Case**, the simulated wave drives the display and the orange frame indicator. **Open** separates the lid, populated PCB and tray. **PCB** shows the bare assembly. Choose **Explode** to separate the four copper layers and three groups of parts. Drag to rotate, adjust the two sliders independently or select any group to see it on its own. [Open the stack directly](https://minpark830.github.io/hardware/spectra/#stack).
   A still image photographed from the same renderer shows first, and it
   stays in place in browsers without WebGL. The live board starts on hover, keyboard focus, touch or wave input. See [the board notes](circuit-projects/spectra/README.md) for verification and limitations.
 - One typeface, Archivo, with weight and width axes. The name and section
@@ -135,7 +135,7 @@ The mesh and its stills are committed, so the site build does not need these
 steps. Run them after changing the Spectra-128 layout:
 
 ```sh
-node design-assets/board-mesh.mjs              # KiCad file -> public/assets/showcase/spectra.mesh
+node design-assets/board-mesh.mjs              # KiCad, case and material palette -> spectra.mesh
 npm run build && npm run preview -- --port 4321 &
 node design-assets/board-stills.mjs            # photographs the live board for the still images
 ```
@@ -144,3 +144,19 @@ node design-assets/board-stills.mjs            # photographs the live board for 
 needed). It uses saved copper fills from both ground planes and the 5 V plane. Refill and save after routing edits before rebuilding the mesh or exporting Gerbers. Silkscreen text uses the
 stroke font KiCad itself draws with (`design-assets/newstroke-ascii.json`,
 from KiCad's NewStroke font, SIL Open Font License).
+
+### Spectra-128 enclosure
+
+The web model in `design-assets/enclosure.mjs` and the mechanical study in
+`design-assets/enclosure-step.py` use the center of top copper as their origin.
+Both follow the board's mounting pattern. The outer case measures 217 × 104 mm.
+The CAD model omits printed graphics and fine knurling. The dial illustrates
+the current animation frame. There is no encoder on the Rev A board.
+
+Run `python3 design-assets/enclosure-step.py` with CadQuery 2.6.1 to rebuild
+`public/assets/hardware/spectra-enclosure.step`. The script checks the bodies
+against each other, a carrier envelope and two connector approach gauges,
+then reopens the STEP file and checks the solid count and dimensions.
+The STEP file is an enclosure concept. Validate retention, electrical
+insulation, cable and fastener clearance, cooling and optics on a prototype
+before manufacturing.
